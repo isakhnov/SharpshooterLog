@@ -49,3 +49,9 @@ export async function startNative() {
   });
   await App.addListener('backButton', ({ canGoBack }) => (canGoBack ? history.back() : App.exitApp()));
 }
+
+/** Open a web page outside the app: the phone's browser on Android (links off the app's own site go there). */
+export function openExternal(url: string) {
+  if (NATIVE) location.href = url;
+  else window.open(url, '_blank', 'noopener');
+}

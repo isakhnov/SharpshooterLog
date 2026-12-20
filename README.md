@@ -40,3 +40,15 @@ on the Sessions screen adds 2026-12-05 and 2026-12-13, which give the same numbe
 
 The engine's tests check it against numbers dumped from the prototype for the 2026-12-05 and
 2026-12-13 sessions (`packages/engine/test/fixtures`).
+
+## Install on Android
+
+Open the [latest release](https://github.com/isakhnov/SharpshooterLog/releases/latest) on the phone and tap the
+`sharpshooterlog-X.Y.Z.apk` file. The first time, Android asks to allow installs from the browser. After that, the app's
+Settings tab shows "Update available" when a newer release is out: Download, then open the file to install it over
+the old one. Your log stays.
+
+Releases: publish a GitHub release tagged `vX.Y` or `vX.Y.Z` and `.github/workflows/android.yml` attaches the
+signed APK. Every APK is signed with one key, kept only as the `ANDROID_KEYSTORE_BASE64` repository secret
+(store and key password `android`, alias `sharpshooterlog`). Keep a copy of the keystore file somewhere safe:
+without it, a new key means uninstalling the app (and losing what's on the phone) to install the next one.

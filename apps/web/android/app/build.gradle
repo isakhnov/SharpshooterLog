@@ -23,23 +23,28 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // The upload key never sits in the repo: CI writes it from secrets for a release build.
+    // One key signs every build, so each new APK installs over the last one. It never sits in the
+    // repo: CI writes it from the ANDROID_KEYSTORE_BASE64 secret and points ANDROID_KEYSTORE_FILE at it.
     def keystore = System.getenv("ANDROID_KEYSTORE_FILE")
     signingConfigs {
         if (keystore) {
-            upload {
-                storeFile file(keystore)
-                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            sharpshooterlog {
+                storeFile = file(keystore)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "android"
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "sharpshooterlog"
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: "android"
             }
         }
     }
     buildTypes {
         release {
-            if (keystore) signingConfig signingConfigs.upload
-            minifyEnabled true
+            if (keystore) signingConfig = signingConfigs.sharpshooterlog
+            // The app is web code in assets; shrinking Java gains little and risks stripping plugins.
+            minifyEnabled = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            if (keystore) signingConfig = signingConfigs.sharpshooterlog
         }
     }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DEMO } from '../mode';
 import { all, getFile, outbox } from '../store/db';
+import { AppUpdate } from '../ui/AppUpdate';
 import { Card, Empty, Header, useLive } from '../ui/kit';
 
 const WHAT: Record<string, string> = {
@@ -47,8 +48,11 @@ export function Sync() {
   const counts = items.reduce<Record<string, number>>((m, i) => ((m[i.store] = (m[i.store] ?? 0) + 1), m), {});
   return (
     <>
-      <Header title="Sync" sub={DEMO ? 'Try-out' : online ? 'Online' : 'Offline: everything is kept on this device'} />
+      <Header title="Settings" sub={DEMO ? 'Try-out' : online ? 'Online' : 'Offline: everything is kept on this device'} />
       <main>
+        <h2>App</h2>
+        <AppUpdate />
+        <h2>Sync</h2>
         <Card tone="warn">
           <p className="small" style={{ margin: 0 }}>
             {DEMO

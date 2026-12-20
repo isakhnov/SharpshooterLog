@@ -18,7 +18,7 @@ const TABS: [string, string][] = [
   ['dope', 'Dope'],
   ['rifles', 'Rifles'],
   ['parts', 'Parts'],
-  ['sync', 'Sync'],
+  ['sync', 'Settings'],
 ];
 
 function screen(r: string[]) {
