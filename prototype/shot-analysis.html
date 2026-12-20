@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shot Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a range data book that does the maths, graphics-desk calm
+   IDEA the shooter's data book: one page per session, one ruled card per target, verdict in the margin
+   PICTURE velocity vs height scatter for the session; each group card carries its own target plot and expected-size bar
+   COLOUR stone ground, black ink, brick accent for flagged shots and the fit; white panels; night #171513
+   TYPE Schibsted Grotesk 800 titles, Schibsted Grotesk text
+   LAYOUT setup strip, finding title + figures, chart beside projection, group cards in two columns, library last; one column on phones */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141312,#ece8e2);--mute:light-dark(#5d5850,#a39d94);--panel:light-dark(#ffffff,#211e1b);--rule:light-dark(#cfcac2,#3a3530);--acc:light-dark(#c8371e,#ef6a4f);--acc2:light-dark(#f6d9d2,#4a221a);--ok:light-dark(#1f6b3a,#6cc58e);--warn:light-dark(#8a5a00,#e3b04b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,3.6vw,44px);line-height:1.08;letter-spacing:-.02em;font-weight:800;margin:0 0 6px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0 0 12px;font-weight:800}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:0 0 10px}
+.sub{color:var(--mute);max-width:72ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;position:relative}
+button.pri{background:var(--ink);color:var(--bg)}
+button:hover,.btn:hover{background:var(--acc2)}button.pri:hover{background:var(--acc);border-color:var(--acc)}
+button.small{min-height:36px;padding:4px 10px;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,.btn:focus-within,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+input,select,textarea{font:inherit;font-size:16px;background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;min-height:44px}
+textarea{width:100%;min-height:64px;resize:vertical}
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin-top:16px}
+.setup label,.form label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:4px}
+.setup .wide{grid-column:span 2}
+@media(max-width:600px){.setup .wide{grid-column:auto}}
+.pick{display:flex;gap:6px}.pick select{flex:1}
+.status{font-size:14px;color:var(--mute);margin-top:10px}
+.status.err{color:var(--acc)}
+.warnbox{border:1px solid var(--warn);color:var(--warn);border-radius:6px;padding:8px 12px;font-size:14px;margin-top:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));column-gap:18px;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin-top:20px}
+.kpi{padding:12px 0}
+.kpi b{display:block;font-size:clamp(22px,2.3vw,29px);line-height:1.1;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mute);font-size:14px;display:block}
+.main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px;margin-top:20px}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:16px}
+.fig{position:relative;min-height:360px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;vertical-align:-2px;margin-right:5px}
+.ladder .row{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.ladder .lab{font-size:14px}.ladder .lab small{display:block;color:var(--mute);font-size:13px}
+.track{height:10px;background:var(--bg);border-radius:5px;position:relative;margin-top:5px}
+.track i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:5px}
+.track .goal{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--acc);left:80%}
+.ladder .v{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.row.now i{background:var(--acc)}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:20px}
+.gcard{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ghead{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.ghead h3{font-size:19px;margin:0}
+.verdict{font-weight:800;white-space:nowrap}
+.verdict.worse{color:var(--acc)}.verdict.ok,.verdict.better{color:var(--ok)}
+.gbody{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px}
+@media(max-width:520px){.gbody{grid-template-columns:minmax(0,1fr)}}
+.tgt{position:relative;height:200px;background:var(--bg);border-radius:6px}
+.tgt svg{position:absolute;inset:0;width:100%;height:100%}
+.tgt svg text{stroke:var(--bg)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;font-size:14px}
+.stats div span{display:block;color:var(--mute);font-size:13px}
+.stats b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.exp{font-size:14px}
+.exp .scale{position:relative;height:30px;margin:6px 0 2px}
+.exp .rng{position:absolute;top:10px;height:10px;background:var(--acc2);border:1px solid var(--rule);border-radius:5px}
+.exp .med{position:absolute;top:6px;width:2px;height:18px;background:var(--mute)}
+.exp .act{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border-radius:7px;background:var(--ink);border:2px solid var(--panel)}
+.exp .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+.recs{margin:0;padding-left:18px;font-size:15px}.recs li{margin-bottom:4px}
+.notes{font-size:14px}
+.glinks{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.lnk{background:none;border:0;padding:0;min-height:32px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-size:14px;cursor:pointer}
+dialog.view{border:1px solid var(--rule);border-radius:8px;padding:0;max-width:min(960px,96vw);width:96vw;max-height:92vh;background:var(--panel);color:var(--ink)}
+dialog.view::backdrop{background:rgba(23,21,19,.6)}
+dialog.view .vh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--panel)}
+dialog.view .vh h3{margin:0;font-size:17px}
+dialog.view .vb{padding:12px 16px;overflow:auto}
+dialog.view img{display:block;max-width:100%;height:auto;margin:auto}
+
+.shotsrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
+.shotsrow input[type=number]{width:72px}.shotsrow input:not([type]){flex:1;min-width:140px}
+.gcard.blank{border-style:dashed}
+tr.this td{background:var(--bg);font-weight:600}
+dialog.view a{color:var(--ink)}
+.notes .hw{color:var(--mute)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;min-height:44px}
+.chk input{min-height:0;width:20px;height:20px;accent-color:var(--acc)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:700;font-size:13px;color:var(--mute);border-bottom:2px solid var(--ink);padding:6px 8px;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:7px 8px;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:1px 7px;border-radius:10px;border:1px solid var(--rule);white-space:nowrap}
+.tag.hi{border-color:var(--ok);color:var(--ok)}.tag.md{border-color:var(--warn);color:var(--warn)}.tag.lo,.tag.hy{border-color:var(--mute);color:var(--mute)}
+.tag.fl{border-color:var(--acc);color:var(--acc)}
+.rec{font-weight:700}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.math{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--bg);padding:8px 10px;border-radius:6px;overflow-x:auto}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:10px;margin-top:10px}
+.form input{width:100%}
+.editor{margin-top:12px}
+.count{font-size:clamp(22px,2.6vw,28px);font-weight:800;font-variant-numeric:tabular-nums}
+.expl p{max-width:70ch}
+section+section{border-top:1px solid var(--rule)}
+.empty{color:var(--mute);font-size:15px;padding:8px 0}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;flex:none}}
+@media(prefers-reduced-motion:no-preference){.track i{transition:width .5s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1 id="title">Shot analysis</h1>
+  <p class="sub" id="lede">Pick the rifle and load, add the Garmin Xero CSV and one ShotMarker screenshot per string. Each group is read, matched to its velocities and judged against what this rifle and load should shoot.</p>
+  <div class="setup">
+    <label class="wide">Rifle<span class="pick"><select id="sRifle"></select><button class="small" id="bNewRifle" type="button" aria-label="New rifle">New</button></span></label>
+    <label class="wide">Ammo<span class="pick"><select id="sAmmo"></select><button class="small" id="bNewAmmo" type="button" aria-label="New load">New</button></span></label>
+    <label>Suppressor<select id="sCan"></select></label>
+    <label>Date<input id="sDate" type="date"></label>
+    <label>Distance (yd)<input id="sDist" type="number" inputmode="decimal"></label>
+    <label>Temperature (°F)<input id="sTemp" type="number" inputmode="decimal" placeholder="optional"></label>
+    <label>Elevation (ft)<input id="sElev" type="number" inputmode="decimal" placeholder="optional"></label>
+    <label>Inclination (°)<input id="sIncl" type="number" inputmode="decimal" placeholder="optional"></label>
+    <label>Downrange velocity (fps)<input id="sVd" type="number" inputmode="decimal" placeholder="from screenshots"></label>
+  </div>
+  <div class="bar">
+    <label class="btn" for="fXero">Garmin Xero CSV<input id="fXero" type="file" accept=".csv,text/csv" multiple></label>
+    <label class="btn" for="fImg">ShotMarker screenshots<input id="fImg" type="file" accept="image/*" multiple></label>
+    <button class="pri" id="bSave" type="button">Save session</button>
+    <button id="bNew" type="button">New session</button>
+    <button id="bDemo" type="button">Load 2026-12-05 example</button>
+  </div>
+  <p class="status" id="msg"></p>
+  <div id="zeroNote"></div>
+  <div id="storeNote"></div>
+  <div id="sumBox">
+  <div class="kpis" id="kpis"></div>
+  <div class="main">
+    <div class="panel">
+      <h3>Height against muzzle velocity, every matched shot</h3>
+      <p class="status" style="margin-top:0">Each shot relative to its own string's centre and mean velocity, so scope changes between strings drop out.</p>
+      <div class="fig"><svg id="sc" role="img" aria-label="Scatter of shot height against velocity"></svg></div>
+      <div class="legend" id="leg"></div>
+    </div>
+    <div class="panel ladder">
+      <h3>Chance of a 5-shot group under 0.5 MOA</h3>
+      <p class="status" style="margin-top:0">Monte Carlo, 200,000 groups per line. Each line keeps the changes above it. Red tick: the 80% goal. <span id="ammoNote"></span></p>
+      <div id="ladder"></div>
+    </div>
+  </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 id="gTitle">Groups</h2>
+  <p class="status" style="margin-top:0">Expected size: median and 80% range of 5-shot groups for this rifle and load, from the group's own velocity SD, the session's height-per-fps slope and non-velocity vertical, and the session's horizontal.</p>
+  <div class="groups" id="groups"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Session findings, ranked</h2>
+  <div class="scroll"><table class="stack" id="tFind"><thead><tr><th>Finding</th><th>Evidence</th><th>Confidence</th><th>Next fix</th></tr></thead><tbody></tbody></table></div>
+  <div class="expl" id="explBox" hidden style="margin-top:18px">
+    <div class="bar" style="margin-top:0"><button class="pri" id="bExpl" type="button">Write the explanation</button><span class="status" style="margin:0">Claude writes it from the computed findings only.</span></div>
+    <div id="expl" style="margin-top:12px"></div>
+  </div>
+  <div class="grid2" style="margin-top:20px">
+    <div><h3>Velocity</h3><div class="scroll"><table id="tVel"><thead><tr><th>Set</th><th class="n">n</th><th class="n">Mean</th><th class="n">SD</th><th class="n">ES</th></tr></thead><tbody></tbody></table></div><p class="status" id="velNote"></p></div>
+    <div><h3>Vertical split</h3><div class="math" id="split"></div><h3 style="margin-top:14px">Ballistic check on the slope</h3><div class="math" id="ball"></div></div>
+  </div>
+  <details style="margin-top:12px"><summary>Matched shots</summary>
+    <p class="status" id="matchNote"></p><div id="matchCtl" class="bar" style="margin-top:0"></div>
+    <div class="scroll"><table id="tShot"><thead><tr><th>Str</th><th>Shot (speed rank)</th><th>Score</th><th>Xero time</th><th class="n">Muzzle fps</th><th class="n">Δ fps</th><th class="n">Height</th><th class="n">Δ height</th><th class="n">Residual</th><th>Flags</th></tr></thead><tbody></tbody></table></div>
+  </details>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Rifles and ammo</h2>
+  <div class="grid2">
+    <div>
+      <h3>Rifles</h3>
+      <div class="scroll"><table class="stack" id="tRifles"><thead><tr><th>Rifle</th><th>Details</th><th class="n">Rounds fired</th><th class="n">Sessions</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="editor panel" id="rifleEd" hidden>
+        <h3 id="rifleEdT">New rifle</h3>
+        <form id="rifleForm" class="form" onsubmit="return false">
+          <label>Name<input id="rName" required></label><label>Calibre<input id="rCal"></label><label>Action<input id="rAction"></label><label>Chassis and stock<input id="rChassis"></label><label>Barrel maker and part<input id="rBmaker"></label>
+          <label>Barrel length (in)<input id="rBarrel" inputmode="decimal"></label><label>Twist (1 in …)<input id="rTwist" inputmode="decimal"></label>
+          <label>Muzzle device<input id="rMuzzle"></label><label>Trigger<input id="rTrigger"></label><label>Scope<input id="rScope"></label><label>Mount and rings<input id="rMount"></label><label>Click value<input id="rClick" placeholder="0.25 MOA"></label>
+          <label>Sight height (in)<input id="rSight" inputmode="decimal"></label><label>Zero (yd)<input id="rZero" inputmode="decimal"></label><label>Zeroed with<select id="rZeroCan"></select></label>
+          <label>Rounds before this app<input id="rStart" inputmode="numeric"></label><label>Notes<input id="rNotes"></label>
+        </form>
+        <div class="bar"><button class="pri" id="rSaveB" type="button">Save rifle</button><button id="rCancel" type="button">Cancel</button><button id="rDel" type="button" hidden>Delete</button></div>
+      </div>
+    </div>
+    <div>
+      <h3>Ammo</h3>
+      <div class="scroll"><table class="stack" id="tAmmo"><thead><tr><th>Load</th><th>Details</th><th class="n">SD fps</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="editor panel" id="ammoEd" hidden>
+        <h3 id="ammoEdT">New load</h3>
+        <form id="ammoForm" class="form" onsubmit="return false">
+          <label>Name<input id="aName" required></label><label>Bullet<input id="aBullet"></label>
+          <label>Weight (gr)<input id="aWt" inputmode="decimal"></label><label>Lot<input id="aLot"></label>
+          <label>G1 BC<input id="aG1" inputmode="decimal"></label><label>G7 BC<input id="aG7" inputmode="decimal"></label>
+          <label>Catalog velocity (fps)<input id="aV" inputmode="decimal"></label><label>Notes<input id="aNotes" placeholder="Bought where, storage"></label>
+        </form>
+        <div class="bar"><button class="pri" id="aSaveB" type="button">Save load</button><button id="aCancel" type="button">Cancel</button><button id="aDel" type="button" hidden>Delete</button></div>
+      </div>
+    </div>
+  </div>
+  <h3 style="margin-top:20px">Suppressors</h3>
+  <div id="canList" class="bar" style="margin-top:0"></div>
+  <form class="bar" id="canForm" onsubmit="return false"><input id="cName" placeholder="Name, e.g. Hyperion" aria-label="Suppressor name"><input id="cNotes" placeholder="Maker, length, weight (optional)" aria-label="Suppressor details"><button id="cAdd" type="button">Add suppressor</button></form>
+  <h3 style="margin-top:20px">Dope</h3>
+  <p class="status" style="margin-top:0">From saved sessions: the dial each group was shot on, corrected by where the group centred. Latest first per rifle, load and distance.</p>
+  <div class="scroll"><table class="stack" id="tDope"><thead><tr><th>Rifle</th><th>Load</th><th class="n">Distance</th><th>Date</th><th class="n">Dialled</th><th class="n">Elevation dope</th><th class="n">Groups</th></tr></thead><tbody></tbody></table></div>
+  <h3 style="margin-top:20px">Saved sessions</h3>
+  <div class="scroll"><table class="stack" id="tHist"><thead><tr><th>Date</th><th>Rifle</th><th>Load</th><th class="n">Groups</th><th class="n">Rounds</th><th class="n">Median size</th><th class="n">Vel SD</th><th></th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <details><summary>Methods the page applies</summary>
+  <ol>
+    <li>Screenshots: Claude copies the ShotMarker stats panel, string name and time, per-shot scores and handwritten notes, and gives each hole's pixel centre. Positions are scaled to the panel's w and h and placed about the panel's group centre.</li>
+    <li>The Xero session is split into strings at pauses over max(120 s, 5× the median interval) and lined up with the screenshots by time. Within a string, a gap over 1.7× the median interval marks a missed reading; with even gaps each placement is tested and the highest velocity–height r kept, flagged for review.</li>
+    <li>Heights and velocities are taken relative to each string's centre and mean, then pooled: slope k, r, r² and a 95% range on r. Pooled SDs use n − strings degrees of freedom. Non-velocity vertical = √(σ<sub>y</sub>² − (kσ<sub>v</sub>)²).</li>
+    <li>Expected slope: drop ≈ ½gt² · cos(inclination), so dDrop/drop ≈ 2·dv/v; time of flight from muzzle and downrange velocity, velocity decaying exponentially with distance.</li>
+    <li>Warm-up: first 1–2 shots of the session more than 1.5 session SD below the mean. Flyer: more than 2 session SD from its string mean.</li>
+    <li>Expected group: vertical √(other² + (k·group velocity SD)²), horizontal the session's RMS horizontal SD; 20,000 simulated 5-shot groups give the median and 10th–90th percentile. Worse than expected = above the 90th; better = below the 10th. Under 10 matched shots, k comes from the ballistic estimate and the non-velocity vertical defaults to 0.19 MOA.</li>
+    <li>Rounds fired per session = each string's larger of Xero readings and holes, plus Xero readings outside any string.</li>
+    <li>A 5-shot SD is uncertain by about ±35%; any claim on fewer than 10 shots is a hypothesis.</li>
+  </ol></details>
+</div></section>
+
+<dialog class="view" id="view" aria-labelledby="viewT"><div class="vh"><h3 id="viewT"></h3><button id="viewX" type="button">Close</button></div><div class="vb" id="viewB"></div></dialog>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(x,d=2)=>x==null||!isFinite(x)?'–':(x<0?'−':'')+Math.abs(x).toFixed(d);
+const fs=(x,d=2)=>x==null||!isFinite(x)?'–':(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(d);
+const pct=x=>Math.round(x*100)+'%';
+const num=v=>{const x=parseFloat(v);return isFinite(x)?x:null};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sd=a=>{if(a.length<2)return NaN;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1))};
+const corr=(x,y)=>{const mx=mean(x),my=mean(y);let sxy=0,sxx=0,syy=0;x.forEach((v,i)=>{sxy+=(v-mx)*(y[i]-my);sxx+=(v-mx)**2;syy+=(y[i]-my)**2});return sxy/Math.sqrt(sxx*syy)};
+const toSec=t=>{if(!t)return null;const m=String(t).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?/i);if(!m)return null;let h=+m[1];if(m[4]){const pm=/pm/i.test(m[4]);if(pm&&h<12)h+=12;if(!pm&&h==12)h=0}return h*3600+ +m[2]*60+ +(m[3]||0)};
+const hhmm=s=>s==null?'':String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s%3600/60)).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const spread=pts=>{let m=0;for(let a=0;a<pts.length;a++)for(let b=a+1;b<pts.length;b++)m=Math.max(m,Math.hypot(pts[a].x-pts[b].x,pts[a].y-pts[b].y));return m};
+
+const DEMO_XERO=`Rifle Bullet 140.0 gr
+#,Speed (FPS),Δ Avg (FPS),KE (FT-LBS),Power Factor (kgr⋅ft/s),Time,Clean Bore,Cold Bore,Shot Notes
+1,"2,695.6",-31.5,"2,258.5",377.4,10:51:42,,,
+2,"2,698.2",-28.9,"2,262.8",377.7,10:51:51,,,
+3,"2,724.3",-2.9,"2,306.8",381.4,10:52:05,,,
+4,"2,730.1",2.9,"2,316.6",382.2,10:52:14,,,
+5,"2,736.1",9.0,"2,326.8",383.1,10:52:22,,,
+6,"2,715.7",-11.5,"2,292.2",380.2,11:07:20,,,
+7,"2,743.3",16.1,"2,339.0",384.1,11:07:32,,,
+8,"2,725.1",-2.1,"2,308.1",381.5,11:07:44,,,
+9,"2,717.1",-10.1,"2,294.6",380.4,11:07:55,,,
+10,"2,720.3",-6.8,"2,300.0",380.8,11:18:38,,,
+11,"2,737.1",10.0,"2,328.6",383.2,11:18:46,,,
+12,"2,753.8",26.6,"2,357.0",385.5,11:18:57,,,
+13,"2,688.3",-38.8,"2,246.3",376.4,11:19:06,,,
+14,"2,736.7",9.6,"2,327.9",383.1,11:19:14,,,
+15,"2,725.6",-1.6,"2,309.0",381.6,11:28:37,,,
+16,"2,755.2",28.1,"2,359.5",385.7,11:28:53,,,
+17,"2,723.6",-3.5,"2,305.6",381.3,11:29:07,,,
+18,"2,738.5",11.4,"2,330.9",383.4,11:29:18,,,
+19,"2,751.2",24.0,"2,352.5",385.2,11:29:31,,,
+-,,,,,,
+AVERAGE SPEED,"2,727.2",,,,,`;
+const DEMO_SM=[{"p":{"name":"Igor mpa 1","time":"10:52","score":"47-1X","shot_scores":["X","10","10","8","9"],"x_moa":0.2,"y_moa":0.35,"size_moa":0.95,"width_moa":0.69,"height_moa":0.86,"mr_moa":0.34,"xsd_moa":0.27,"ysd_moa":0.33,"rsd_moa":0.3,"p90_moa":1.28,"v_fps":1846,"sd_fps":18.2,"es_fps":47.0,"handwritten":"MPA 1, 12/05/26"},"holes":[[1,0.206,-0.104,"X"],[2,0.219,0.25,"10"],[3,-0.064,0.289,"10"],[4,0.626,0.756,"8"],[5,0.012,0.56,"9"]]},{"p":{"name":"Igor mpa 2","time":"11:07","score":"48-0X","shot_scores":["10","9","10","9","10"],"x_moa":0.26,"y_moa":0.38,"size_moa":0.88,"width_moa":0.46,"height_moa":0.87,"mr_moa":0.32,"xsd_moa":0.23,"ysd_moa":0.31,"rsd_moa":0.27,"p90_moa":1.16,"v_fps":1851,"sd_fps":16.5,"es_fps":41.0,"handwritten":"MPA 2"},"holes":[[1,0.352,-0.039,"10"],[2,0.444,0.831,"9"],[3,0.006,0.365,"10"],[4,0.466,0.347,"9"],[5,0.032,0.395,"10"]]},{"p":{"name":"Mpa 3","time":"11:18","score":"48-1X","shot_scores":["10","10","9","9","X"],"x_moa":-0.11,"y_moa":0.08,"size_moa":1.15,"width_moa":0.47,"height_moa":1.12,"mr_moa":0.39,"xsd_moa":0.19,"ysd_moa":0.46,"rsd_moa":0.35,"p90_moa":1.51,"v_fps":1853,"sd_fps":24.7,"es_fps":68.0,"handwritten":"MPA 3"},"holes":[[1,0.143,0.279,"10"],[2,-0.279,0.364,"10"],[3,-0.327,0.412,"9"],[4,-0.064,-0.708,"9"],[5,-0.024,0.053,"X"]]},{"p":{"name":"Mpa 4","time":"11:28","score":"49-2X","shot_scores":["X","9","X","10","10"],"x_moa":-0.15,"y_moa":0.25,"size_moa":0.82,"width_moa":0.19,"height_moa":0.81,"mr_moa":0.22,"xsd_moa":0.07,"ysd_moa":0.3,"rsd_moa":0.22,"p90_moa":0.93,"v_fps":1868,"sd_fps":13.6,"es_fps":33.0,"handwritten":"MPA4, 13 1/2, 1/2 L"},"holes":[[1,-0.149,0.128,"X"],[2,-0.028,0.694,"9"],[3,-0.173,-0.116,"X"],[4,-0.183,0.197,"10"],[5,-0.218,0.346,"10"]]}]
+;
+const FACTORY=[
+ {id:'f-fgm140smk',name:'Federal Gold Medal 140 gr Sierra MatchKing',maker:'Federal',item:'GM65CRD1',cal:'6.5 Creedmoor',bullet:'Sierra MatchKing BTHP',wt:'140',g1:'0.535',g7:'0.261',v:'2675',tb:'24',url:'https://www.federalpremium.com/rifle/gold-medal/gold-medal-sierra-matchking/11-GM65CRD1.html'},
+ {id:'f-fgm140berger',name:'Federal Gold Medal 140 gr Berger Hybrid',maker:'Federal',item:'GM65CRDBH2',cal:'6.5 Creedmoor',bullet:'Berger Hybrid Target',wt:'140',g1:'0.607',g7:'0.311',v:'2725',tb:'',url:'https://www.federalpremium.com/rifle/gold-medal/gold-medal-berger/11-GM65CRDBH2.html'},
+ {id:'f-h140ag',name:'Hornady American Gunner 140 gr BTHP',maker:'Hornady',item:'81482',cal:'6.5 Creedmoor',bullet:'BTHP Match',wt:'140',g1:'0.580',g7:'',v:'2690',tb:'',url:'https://www.hornady.com/ammunition/rifle/6.5-creedmoor-140-gr-bthp-american-gunner'},
+ {id:'f-h140eldm',name:'Hornady Match 140 gr ELD Match',maker:'Hornady',item:'81500',cal:'6.5 Creedmoor',bullet:'ELD Match',wt:'140',g1:'0.646',g7:'0.326',v:'2710',tb:'24',url:'https://www.hornady.com/ammunition/rifle/6-5-creedmoor-140-gr-eld-match'},
+ {id:'f-h147eldm',name:'Hornady Match 147 gr ELD Match',maker:'Hornady',item:'81501',cal:'6.5 Creedmoor',bullet:'ELD Match',wt:'147',g1:'0.697',g7:'0.351',v:'2695',tb:'24',url:'https://www.hornady.com/ammunition/rifle/6.5-creedmoor-147-gr-eld-match'}];
+const DEMO_NOTES=['','','','Firmer bipod load, firmer stock pressure on the bag'];
+
+// ---------- storage: db per user, memory if unavailable ----------
+const LIB={rifles:[],ammo:[],sessions:[],cans:[]};let store={ok:false,base:null};
+async function put(kind,obj){const i=LIB[kind].findIndex(x=>x.id===obj.id);if(i<0)LIB[kind].push(obj);else LIB[kind][i]=obj;renderLib();
+  if(store.ok){try{await store.base.collection(kind).doc(obj.id).set(JSON.parse(JSON.stringify(obj)))}catch(e){msg(e.code==='quota_exceeded'?'Storage is full; delete old sessions.':'Could not save: '+(e.message||e.code),true)}}}
+async function del(kind,id){LIB[kind]=LIB[kind].filter(x=>x.id!==id);renderLib();if(store.ok){try{await store.base.collection(kind).doc(id).delete()}catch(e){msg('Could not delete: '+(e.message||e.code),true)}}}
+function storeNote(t){$('storeNote').innerHTML=t?`<div class="warnbox">${esc(t)}</div>`:''}
+
+// ---------- parsing ----------
+function splitCSV(line){const out=[];let cur='',q=false;for(const ch of line){if(ch=='"'){q=!q;continue}if(ch==','&&!q){out.push(cur);cur='';continue}cur+=ch}out.push(cur);return out.map(s=>s.trim())}
+function parseXero(text){
+  const lines=text.replace(/﻿/g,'').split(/\r?\n/);const hi=lines.findIndex(l=>/speed/i.test(l)&&/(#|shot)/i.test(l));
+  if(hi<0)throw new Error('No header row with Shot # and Speed');
+  const h=splitCSV(lines[hi]).map(s=>s.toLowerCase());const ci=re=>h.findIndex(c=>re.test(c));
+  const iN=ci(/^#|shot\s*#|^shot$/),iV=ci(/speed/),iT=ci(/time/),iC=ci(/cold/),iNo=ci(/note/);const mps=/mps|m\/s/i.test(h[iV]||'');const reads=[];
+  for(const l of lines.slice(hi+1)){const r=splitCSV(l);if(!/^\d+$/.test(r[iN]||''))break;let v=parseFloat(String(r[iV]).replace(/,/g,''));if(mps)v*=3.28084;
+    reads.push({n:+r[iN],v,t:toSec(r[iT]),tt:r[iT]||'',cold:/y|true|1/i.test(r[iC]||''),note:r[iNo]||''})}
+  if(!reads.length)throw new Error('No shot rows found');return reads;
+}
+function clusters(reads){if(!reads.length)return[];const g=[];for(let i=1;i<reads.length;i++)g.push(reads[i].t!=null&&reads[i-1].t!=null?reads[i].t-reads[i-1].t:0);
+  const med=g.slice().sort((a,b)=>a-b)[Math.floor((g.length-1)/2)]||10;const cut=Math.max(120,5*med);const out=[[reads[0]]];
+  g.forEach((d,i)=>{if(d>cut)out.push([]);out[out.length-1].push(reads[i+1])});return out}
+const panelOf=o=>({x:o.x_moa,y:o.y_moa,size:o.size_moa,w:o.width_moa,h:o.height_moa,mr:o.mr_moa,xsd:o.xsd_moa,ysd:o.ysd_moa,rsd:o.rsd_moa,p90:o.p90_moa,vt:o.v_fps,sdt:o.sd_fps,est:o.es_fps});
+const strOf=o=>({id:uid(),name:String(o.name||''),t:toSec(o.time),score:String(o.score||''),hand:String(o.handwritten||''),gno:Number.isFinite(+o.group_no)&&o.group_no!==null&&o.group_no!==''?+o.group_no:null,rE:o.dial_up!=null&&isFinite(+o.dial_up)?+o.dial_up:null,rW:o.dial_wind!=null&&isFinite(+o.dial_wind)?+o.dial_wind:null,note:'',tech:false,panel:panelOf(o),holes:[]});
+function fromScreen(o){const hs=(o.holes||[]).slice().sort((a,b)=>a.n-b.n);if(hs.length<2)throw new Error('fewer than 2 holes found');
+  const ys=hs.map(h=>h.py),xs=hs.map(h=>h.px);const ky=(o.height_moa||0)/((Math.max(...ys)-Math.min(...ys))||1),kx=(o.width_moa||0)/((Math.max(...xs)-Math.min(...xs))||1);
+  const s=strOf(o);s.holes=hs.map((h,i)=>({n:h.n||i+1,x:(+o.x_moa||0)+(h.px-mean(xs))*kx,y:(+o.y_moa||0)-(h.py-mean(ys))*ky,score:String(o.shot_scores?.[i]??'')}));return s}
+
+// ---------- session ----------
+let SES=null,xeroReads=[];
+function blank(){return {id:uid(),date:today(),rifleId:$('sRifle').value||'',ammoId:$('sAmmo').value||'',dist:600,temp:null,elev:null,incl:null,vd:null,can:'',strings:[],extra:[],xeroFiles:[],demo:false}}
+function readSetup(){Object.assign(SES,{can:$('sCan').value,rifleId:$('sRifle').value,ammoId:$('sAmmo').value,date:$('sDate').value,dist:num($('sDist').value)||600,temp:num($('sTemp').value),elev:num($('sElev').value),incl:num($('sIncl').value),vd:num($('sVd').value)})}
+function writeSetup(){$('sDate').value=SES.date||'';$('sDist').value=SES.dist??'';$('sTemp').value=SES.temp??'';$('sElev').value=SES.elev??'';$('sIncl').value=SES.incl??'';$('sVd').value=SES.vd??'';
+  $('sRifle').value=SES.rifleId||'';$('sAmmo').value=SES.ammoId||'';$('sCan').value=SES.can||''}
+
+const parseIdx=s=>{const m=(s.hand||'').match(/#\s*(\d{1,3})/)||(s.name||'').match(/#\s*(\d{1,3})/);if(m)return +m[1];const n=(s.name||'').match(/(?<![\d.])(\d{1,2})\s*$/);return n&&+n[1]<=50?+n[1]:null};
+const readMark=s=>s.gno!=null?'#'+s.gno:(()=>{const i=parseIdx(s);return i!=null?'#'+i:''})();
+const glabel=s=>s.label!=null&&s.label!==''?String(s.label):readMark(s);
+const gidx=s=>{if(s.label!=null&&s.label!==''){const m=String(s.label).match(/\d+/);return m?+m[0]:null}if(s.idx!=null&&s.idx!=='')return +s.idx;return s.gno!=null?+s.gno:parseIdx(s)};
+const frac=(w,a,b)=>(+w||0)+(a?+a/+b:0);
+function parseDial(h){h=String(h||'');const o={e:null,w:null};
+  const wm=h.match(/(?:^|[\s,;x])(?:(\d{1,2})\s+)?(\d)\/(\d{1,2})\s*([LR])\b/i)||h.match(/(?:^|[\s,;x])(\d{1,2}(?:\.\d+)?)()()\s*([LR])\b/i);
+  if(wm)o.w=frac(wm[1],wm[2],wm[3])*(/l/i.test(wm[4])?-1:1);
+  const em=h.match(/(?:^|[\s,;@])@?(\d{1,2})\s+(\d)\/(\d{1,2})(?!\d)(?!\s*[LR]\b)/i)||h.match(/@\s*(\d{1,2}(?:\.\d+)?)()()(?![\d\/])/);
+  if(em)o.e=frac(em[1],em[2],em[3]);return o}
+const unitOf=R=>/mil|mrad/i.test(R?.click||'')?'mil':'MOA';
+const toU=(moa,u)=>u==='mil'?moa/3.4377:moa;
+const fd=(x,u)=>x==null||!isFinite(x)?'–':(u==='mil'?x.toFixed(1):(Math.round(x*100)/100).toString());
+const fw=(x,u)=>x==null||!isFinite(x)?'–':Math.abs(x)<1e-9?'no hold':fd(Math.abs(x),u)+(x<0?' L':' R');
+function priorDial(){const L=LIB.sessions.filter(x=>x.rifleId===SES.rifleId&&x.id!==SES.id&&(x.date||'')<=(SES.date||'9999')).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  for(const x of L){const st=(x.strings||[]).filter(g=>g.dE!=null);if(st.length){const g=st[st.length-1];return {e:g.dE,src:`carried from the ${x.date} session`}}}return null}
+function dials(){ // typed > written on the screenshot > carried from the group before (or the rifle's last session)
+  const ord=SES.strings.map(s=>({s,t:s.t??(s.reads?.length?s.reads[s.reads.length-1].t:-1)??-1})).sort((a,b)=>a.t-b.t).map(x=>x.s);
+  let cur=priorDial(),prev=null;const has=x=>x!=null&&x!=='';
+  for(const s of ord){const pd=s.rE!=null||s.rW!=null?{e:s.rE??null,w:s.rW??null}:parseDial(s.hand);let e,w,src;
+    // Elevation is dialled and carries forward. Wind is a hold: never dialled, never carried.
+    if(has(s.dialE)){e=+s.dialE;src='typed'}
+    else if(pd.e!=null){e=pd.e;src='written on the screenshot'}
+    else if(cur){e=cur.e;src=prev?`carried from ${glabel(prev)||sname(prev,SES.strings.indexOf(prev))}`:cur.src}
+    else{e=null;src='not set'}
+    if(has(s.dialW)){w=+s.dialW;s.hSrc='typed'}else if(pd.w!=null){w=pd.w;s.hSrc='written on the screenshot'}else{w=null;s.hSrc=null}
+    s.dE=e;s.dW=w;s.dSrc=src;if(e!=null)cur={e};prev=s}}
+function matchStrings(rest,C){ // order-preserving assignment of screenshots to chrono groups, scored on times and written group numbers
+  const N=C.length,I=rest.map(gidx),last=g=>g[g.length-1].t;
+  const t1s=C.map(last).filter(x=>x!=null),gaps=t1s.slice(1).map((x,i)=>x-t1s[i]).sort((a,b)=>a-b),gap=gaps.length?gaps[Math.floor((gaps.length-1)/2)]:600;
+  const key=rest.map((s,i)=>{if(s.t!=null)return s.t;if(I[i]!=null){let best=null;rest.forEach((r,k)=>{if(r.t!=null&&I[k]!=null&&(best==null||Math.abs(I[k]-I[i])<Math.abs(I[best]-I[i])))best=k});if(best!=null)return rest[best].t+(I[i]-I[best])*gap}return -1e9+i});
+  const ord=rest.map((_,i)=>i).sort((a,b)=>key[a]-key[b]||(I[a]??0)-(I[b]??0)||a-b),Mn=ord.length;
+  const known=I.filter(x=>x!=null),minI=known.length?Math.min(...known):0;
+  const cost=(i,j,o)=>{const s=rest[i];let c=0;const t0=C[j][0].t,t1=last(C[j]);if(s.t!=null&&t0!=null){if(s.t<t0-120)c+=20;c+=Math.abs(s.t-t1)/300}if(o!=null&&I[i]!=null&&j!==I[i]-minI+o)c+=3;return c};
+  let best={c:1e18,map:null};
+  for(const o of known.length?[...Array(N).keys()]:[null]){const memo=new Map();
+    const F=(k,j)=>{if(k===Mn)return 0;if(j===N)return 10*(Mn-k);const id=k*1000+j;if(memo.has(id))return memo.get(id);
+      const v=Math.min(F(k,j+1),cost(ord[k],j,o)+F(k+1,j+1),10+F(k+1,j));memo.set(id,v);return v};
+    const tot=F(0,0)+(o??0)*1e-6;if(tot<best.c){const map=Array(rest.length).fill(null);let k=0,j=0;
+      while(k<Mn&&j<N){const here=F(k,j);if(Math.abs(here-(cost(ord[k],j,o)+F(k+1,j+1)))<1e-9){map[ord[k]]=j;k++;j++}else if(Math.abs(here-F(k,j+1))<1e-9)j++;else k++}
+      best={c:tot,map}}}
+  return best.map}
+function assign(){ // line Xero readings up with screenshot strings; chrono groups left over become placeholders
+  const strs=SES.strings.sort((a,b)=>(a.t??0)-(b.t??0));strs.forEach(s=>{s.reads=[];s.cands=null});SES.extra=[];
+  const oldB=SES.blanks||[],man=oldB.filter(b=>b.manual);SES.clu=[];
+  if(!xeroReads.length||!strs.length){SES.blanks=[...oldB.filter(b=>!b.manual&&!xeroReads.length&&b.saved),...man];return ''}
+  const all=xeroReads.slice().sort((a,b)=>(a.t??0)-(b.t??0));const groups=clusters(all);
+  SES.clu=groups.map(g=>({key:g[0].t??g[0].n,t0:g[0].tt,t1:g[g.length-1].tt,n:g.length,g}));const free=new Set(groups);let how;
+  strs.forEach(s=>{if(s.pin==null)return;const c=SES.clu.find(c=>c.key===s.pin);if(c&&free.has(c.g)){s.reads=c.g;free.delete(c.g)}else s.pin=null});
+  const rest=strs.filter(s=>!s.reads.length),C=[...free];
+  if(rest.length&&C.length){const M=matchStrings(rest,C);M.forEach((j,i)=>{if(j!=null){rest[i].reads=C[j];free.delete(C[j])}})}
+  const left=[...free].filter(g=>g.length>=3).length,useIdx=strs.filter(s=>gidx(s)!=null).length>=1;
+  how=(groups.length===strs.length?'split at the pauses between strings':`matched by ${useIdx?'the group numbers on the screenshots and ':''}time`)+(left?`; ${left} chrono group(s) have no screenshot`:'');
+  const nb=[];for(const g of free){if(g.length>=3){const key=g[0].t??g[0].n,o=oldB.find(b=>b.key===key)||{};nb.push({...o,id:o.id||uid(),key,t:g[g.length-1].t,reads:g})}else SES.extra.push(...g)}
+  SES.blanks=[...nb,...man];return how;
+}
+
+// ---------- matching ----------
+function candidates(s){
+  const H=s.holes.length,R=s.reads.length;
+  if(R>=H)return [{map:s.reads.slice(0,H).map((_,i)=>i),why:R>H?'more readings than holes; first '+H+' used':'one reading per hole',r:null}];
+  if(!R)return [{map:[],why:'no readings',r:null}];
+  const ts=s.reads.map(r=>r.t);const gaps=[];for(let i=1;i<R;i++)gaps.push(ts[i]!=null&&ts[i-1]!=null?ts[i]-ts[i-1]:null);
+  const gs=gaps.filter(g=>g!=null).sort((a,b)=>a-b);const med=gs.length?gs[Math.floor((gs.length-1)/2)]:null;const big=gaps.map(g=>g!=null&&med&&g>1.7*med);
+  const res=[];const pick=(st,need,acc)=>{if(!need){res.push(acc.slice());return}for(let i=st;i<=H-need;i++){acc.push(i);pick(i+1,need-1,acc);acc.pop()}};pick(0,R,[]);
+  const ok=res.filter(m=>{for(let i=1;i<R;i++){const sk=m[i]-m[i-1]-1;if(sk>0&&!big[i-1])return false;if(!sk&&big[i-1])return false}return true});
+  const list=(ok.length?ok:res).map(m=>({map:m,r:R>2?corr(m.map((h,i)=>s.reads[i].v),m.map(h=>s.holes[h].y)):null}));list.sort((a,b)=>(b.r??-2)-(a.r??-2));
+  const gt=med?`intervals ${gaps.filter(g=>g!=null).map(g=>g+' s').join(', ')}`:'no times';
+  list.forEach(c=>c.why=big.some(Boolean)?`placed by a long gap (${gt})`:`even gaps (${gt}): miss at an end; kept highest r`);return list;
+}
+
+// ---------- analysis ----------
+function analyse(){
+  const strs=SES.strings;
+  strs.forEach(s=>{s.reads=s.reads||[];if(!s.cands){s.cands=candidates(s);s.matchIdx=Math.min(s.matchIdx||0,s.cands.length-1)}const m=s.cands[s.matchIdx].map;const cy=mean(s.holes.map(h=>h.y)),cx=mean(s.holes.map(h=>h.x));
+    s.holes.forEach(h=>{h.dy=h.y-cy;h.dx=h.x-cx;h.read=null;h.inferred=false;h.missed=false;h.dv=null});m.forEach((hi,ri)=>s.holes[hi].read=s.reads[ri]);
+    const vs=s.reads.slice(0,s.holes.length).map(r=>r.v);s.nv=vs.length;s.vm=vs.length?mean(vs):NaN;s.vsd=sd(vs);s.ves=vs.length?Math.max(...vs)-Math.min(...vs):NaN;
+    s.holes.forEach(h=>{if(h.read)h.dv=h.read.v-s.vm});
+    if(s.reads.length&&s.reads.length<s.holes.length)s.holes.forEach(h=>{if(!h.read)h.missed=true;else if(s.cands.length>1)h.inferred=true});
+    s.h=num(s.panel.xsd)??sd(s.holes.map(h=>h.x));s.v=num(s.panel.ysd)??sd(s.holes.map(h=>h.y));s.size=num(s.panel.size)??spread(s.holes)});
+  const shots=[];strs.forEach(s=>s.holes.forEach(h=>{if(h.read)shots.push({s,h,flags:[]})}));
+  const all=shots.map(o=>o.h.read.v);const n=shots.length;const A={strs,shots,n};
+  A.hAvg=mean(strs.map(s=>s.h).filter(isFinite));A.vAvg=mean(strs.map(s=>s.v).filter(isFinite));A.hRms=Math.sqrt(mean(strs.map(s=>s.h**2).filter(isFinite)));
+  const D=SES.dist||600,v0=n?mean(all):null,vd=SES.vd;A.D=D;
+  if(v0&&vd>0&&vd<v0){const Dft=D*3;A.tof=Dft*(v0/vd-1)/(v0*Math.log(v0/vd));A.drop=0.5*32.174*A.tof**2*12/(D/100*1.0472)*Math.cos((SES.incl||0)*Math.PI/180);A.kb=2*A.drop/v0}
+  if(n<3){A.ready=false;return A}
+  A.ready=true;A.sm=mean(all);A.ssd=sd(all);A.ses=Math.max(...all)-Math.min(...all);
+  const ord=shots.slice().sort((a,b)=>(a.h.read.t??0)-(b.h.read.t??0));A.warm=[];
+  for(const o of ord.slice(0,2)){if(o.h.read.v<A.sm-1.5*A.ssd){A.warm.push(o);o.flags.push('warm')}else break}
+  A.flyers=shots.filter(o=>!o.flags.length&&Math.abs(o.h.read.v-o.s.vm)>2*A.ssd);A.flyers.forEach(o=>o.flags.push('flyer'));
+  A.clean=shots.filter(o=>!o.flags.length).map(o=>o.h.read.v);A.cm=mean(A.clean);A.csd=sd(A.clean);A.ces=Math.max(...A.clean)-Math.min(...A.clean);
+  const X=shots.map(o=>o.h.dv),Y=shots.map(o=>o.h.dy);A.r=corr(X,Y);A.r2=A.r*A.r;A.k=X.reduce((a,x,i)=>a+x*Y[i],0)/X.reduce((a,x)=>a+x*x,0);
+  A.df=Math.max(1,n-strs.filter(s=>s.nv).length);A.sy=Math.sqrt(Y.reduce((a,y)=>a+y*y,0)/A.df);A.sv=Math.sqrt(X.reduce((a,x)=>a+x*x,0)/A.df);A.other=Math.sqrt(Math.max(0,A.sy**2-(A.k*A.sv)**2));
+  const z=Math.atanh(A.r),se=1/Math.sqrt(Math.max(1,n-3));A.rLo=Math.tanh(z-1.96*se);A.rHi=Math.tanh(z+1.96*se);
+  const trust=n>=10&&A.r>=0.5;A.kUse=trust?A.k:(A.kb??A.k);A.kSrc=trust?'measured slope':'ballistic estimate';A.oUse=n>=10?(trust?A.other:Math.max(.05,Math.sqrt(Math.max(0,A.sy**2-(A.kUse*A.sv)**2)))):0.19;
+  shots.forEach(o=>o.res=o.h.dy-A.k*o.h.dv);
+  strs.forEach(s=>{const rs=shots.filter(o=>o.s===s).map(o=>o.res);s.other=rs.length>2?Math.sqrt(rs.reduce((a,x)=>a+x*x,0)/(rs.length-1)):NaN});
+  return A;
+}
+
+// ---------- Monte Carlo ----------
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mc(h,v,N=200000,lim=0.5){const u=rng(12345);const g=()=>Math.sqrt(-2*Math.log(u()||1e-12))*Math.cos(6.283185307*u());
+  const xs=new Float64Array(5),ys=new Float64Array(5),sz=new Float32Array(N);let under=0;
+  for(let j=0;j<N;j++){for(let i=0;i<5;i++){xs[i]=g()*h;ys[i]=g()*v}let m=0;for(let a=0;a<5;a++)for(let b=a+1;b<5;b++){const d=(xs[a]-xs[b])**2+(ys[a]-ys[b])**2;if(d>m)m=d}m=Math.sqrt(m);sz[j]=m;if(m<lim)under++}
+  sz.sort();return {p:under/N,med:sz[N>>1],p10:sz[Math.floor(N*.1)],p90:sz[Math.floor(N*.9)]}}
+
+// ---------- render ----------
+let A=null;
+function conf(c){const m={High:'hi',Medium:'md',Low:'lo',Hypothesis:'hy',Single:'fl'};return `<span class="tag ${m[c.split(/[ ,]/)[0]]||'lo'}">${esc(c)}</span>`}
+function rows(tb,html){$(tb).querySelector('tbody').innerHTML=html}
+function msg(t,err){$('msg').textContent=t||'';$('msg').className='status'+(err?' err':'')}
+const allAmmo=()=>[...FACTORY.map(fa=>({...fa,factory:true,...(LIB.ammo.find(a=>a.id===fa.id)||{})})),...LIB.ammo.filter(a=>!FACTORY.some(fa=>fa.id===a.id))];
+const can=id=>LIB.cans.find(c=>c.id===id);
+const rifle=id=>LIB.rifles.find(r=>r.id===id),ammo=id=>allAmmo().find(a=>a.id===id);
+const sname=(s,i)=>s.name||'String '+(i+1);
+const vrank=(s,h)=>{if(!h.read)return null;return 1+s.holes.filter(o=>o.read&&o.read.v>h.read.v).length};
+const lab=(s,h)=>{const r=vrank(s,h);return h.n+'('+(r??'–')+')'};
+
+function findings(){const a=A,F=[];const nS=a.strs.length;
+  if(a.r>=0.7)F.push({t:'Vertical is mostly velocity',e:`r = ${f(a.r)} (95% range ${f(a.rLo)}–${f(a.rHi)}) over ${nS} strings, ${a.n} shots; velocity explains ${pct(a.r2)} of vertical. Slope ${f(a.k*10)} MOA per 10 fps${a.kb?`, ballistics predict ${f(a.kb*10)}`:''}`,c:a.n>=10?(a.rLo>0.5?'High':'Medium'):'Hypothesis',rec:'Work on velocity SD before position'});
+  else if(a.r<0.4)F.push({t:'Velocity is not what drives the vertical',e:`r = ${f(a.r)} over ${a.n} shots`,c:a.n>=10?'Medium':'Hypothesis',rec:'Look at position, cheek pressure and wind'});
+  if(a.csd>10)F.push({t:'Ammo lot or rifle is the limit',e:`${f(a.csd,1)} fps SD without warm-ups and flyers (${f(a.ssd,1)} with them), n = ${a.clean.length}. Litz: ~10 exceptional factory, ~15 good factory, 20+ unsuitable`,c:a.clean.length>=10?'Medium':'Hypothesis',rec:'Chronograph a 10-shot string kept shaded; try another lot or load'});
+  if(a.other>0.15){const ps=a.strs.map(s=>s.other).filter(isFinite);F.push({t:`About ${f(a.other)} MOA of vertical is not from velocity`,e:`Pooled ${f(a.other)} MOA SD (±${pct(1/Math.sqrt(2*a.df))}); per string ${ps.map(x=>f(x)).join(', ')}`,c:a.n>=10?'Medium':'Hypothesis',rec:'Check bipod preload, bag squeeze, cheek pressure, breathing'})}
+  const tech=a.strs.filter(s=>s.tech);if(tech.length){const oth=a.strs.filter(s=>!s.tech).map(s=>s.h).filter(isFinite);const th=mean(tech.map(s=>s.h));if(oth.length&&th<0.7*Math.min(...oth))F.push({t:'The technique change tightened horizontal',e:`Strings marked as changed: horizontal SD ${f(th)} MOA vs. ${f(Math.min(...oth))}–${f(Math.max(...oth))} in the others`,c:tech.length>=2?'Medium':'Medium (one string)',rec:'Keep it; confirm over 3 or more strings'})}
+  if(a.warm.length)F.push({t:`The first ${a.warm.length==1?'shot':'two shots'} of the session ${a.warm.length==1?'was':'were'} slow`,e:`${a.warm.map(o=>o.h.read.v.toFixed(0)).join(', ')} fps, ${a.warm.map(o=>f((o.h.read.v-a.sm)/a.ssd,1)).join(' and ')} SD from the session mean ${a.sm.toFixed(0)}`,c:'Medium',rec:'Fire 2 warm-up shots; tag them Cold Bore'});
+  a.flyers.forEach(o=>F.push({t:'Velocity flyer',e:`${sname(o.s,a.strs.indexOf(o.s))} shot ${o.h.n}: ${o.h.read.v.toFixed(0)} fps, ${(Math.abs(o.h.read.v-o.s.vm)/a.ssd).toFixed(1)} SD from its string`,c:'Single event',rec:'Note the round; watch the lot for repeats'}));
+  a.strs.forEach((s,i)=>{if(s.reads.length&&s.reads.length<s.holes.length){const c=s.cands,b=c[0];const gap=c.length>1?b.r-c[1].r:1;
+    F.push({t:`The Xero missed ${sname(s,i)}, shot ${s.holes.findIndex(h=>!h.read)+1}`,e:`${s.reads.length} readings for ${s.holes.length} holes; ${b.why}. ${c.map(x=>`holes ${x.map.map(i=>i+1).join(',')}: r = ${f(x.r)}`).join('; ')}`,c:c.length==1||(b.r>=0.7&&gap>0.5)?'High':'Low, review',rec:'Check the inferred match; switch it if your notes say otherwise'})}
+    if(!s.reads.length)F.push({t:`No velocities for ${sname(s,i)}`,e:'No Xero readings line up with this screenshot',c:'High',rec:'Check the Xero file covers this string'})});
+  return F}
+
+function scenarios(){const a=A,L=[{lab:'Now',sub:'average of this session\'s groups',h:a.hAvg,v:a.vAvg,cls:'now'}];
+  const tech=a.strs.filter(s=>s.tech);const hT=tech.length?mean(tech.map(s=>s.h)):a.hAvg;
+  if(tech.length&&hT<a.hAvg)L.push({lab:'Technique change, every string',sub:'horizontal of the marked strings',h:hT,v:a.vAvg});
+  const h2=Math.min(hT,a.hAvg),k=a.kUse,vAt=x=>Math.sqrt(a.oUse**2+(k*x)**2),sd=a.csd;
+  [[10,'good factory lot'],[8,'exceptional factory lot']].forEach(([x,sub])=>{if(sd>x+0.5)L.push({lab:`+ ammo at ${x} fps SD`,sub,h:h2,v:vAt(x)})});
+  const vA=sd>8.5?8:sd;if(L.length===(tech.length&&hT<a.hAvg?2:1))a.ammoNote=`No ammo line: this session's velocity SD is already ${f(sd,1)} fps.`;else a.ammoNote='';
+  const vP=Math.sqrt(.01+(k*vA)**2);L.push({lab:'+ non-velocity vertical to 0.10',sub:`${f(vA,0)} fps ammo and a steadier bag`,h:Math.max(h2,.08),v:vP});
+  if(h2>0.16)L.push({lab:'+ horizontal to 0.15',sub:'better wind calls and a consistent hold',h:.15,v:vP});
+  return L}
+
+const bname=b=>(b.name||'Group without screenshot')+(b.reads?.length?' · '+b.reads[0].tt.slice(0,5)+'–'+b.reads[b.reads.length-1].tt.slice(0,5):'');
+function shotsCtl(attr,i,s){const au=autoShots(s),parts=[(s.reads||[]).length?`Xero ${(s.reads||[]).length}`:'',(s.holes||[]).length?`ShotMarker ${s.holes.length}`:''].filter(Boolean).join(', ');
+  return `<div class="shotsrow"><label class="status" for="${attr}${i}" style="margin:0">Shots fired</label><input id="${attr}${i}" type="number" min="0" max="99" inputmode="numeric" ${attr}="${i}" value="${s.shots??''}" placeholder="${au}"><span class="status" style="margin:0">${s.shots!=null&&s.shots!==''?`typed; counted ${au}${parts?' ('+parts+')':''}`:`counted${parts?' from '+parts:''}; type to correct`}</span></div>`}
+function pinCtl(s,i){const c=SES.clu||[];if(c.length<2)return '';const cur=c.find(x=>x.g===s.reads);
+  return `<div class="shotsrow"><label class="status" for="pin${i}" style="margin:0">Chrono group</label><select id="pin${i}" data-pin="${i}"><option value="">Automatic${cur&&s.pin==null?' ('+cur.t0.slice(0,5)+')':''}</option>${c.map(x=>`<option value="${esc(String(x.key))}" ${s.pin!=null&&String(s.pin)===String(x.key)?'selected':''}>${esc(x.t0.slice(0,5))}–${esc(x.t1.slice(0,5))}, ${x.n} readings</option>`).join('')}</select></div>`}
+function blankCard(b,j){const vs=(b.reads||[]).map(r=>r.v);const vm=vs.length?mean(vs):NaN,v_sd=sd(vs),es=vs.length?Math.max(...vs)-Math.min(...vs):NaN;
+  return `<article class="gcard blank"><div class="ghead"><h3>${esc(bname(b))}</h3><span class="verdict">No screenshot</span></div>
+  <p class="status" style="margin:0">${b.manual?'Added by hand: counted toward the rifle, not in the analysis.':'The Xero recorded this group but no ShotMarker screenshot matches it. Its shots count toward the rifle; it is left out of the group analysis until a screenshot is attached.'}</p>
+  ${vs.length?`<div class="stats"><div><span>Readings</span><b>${vs.length}</b></div><div><span>Mean fps</span><b>${f(vm,0)}</b></div><div><span>SD fps</span><b>${f(v_sd,1)}</b></div><div><span>ES fps</span><b>${f(es,0)}</b></div></div>`:''}
+  <div class="glinks">${b.imgUrl?`<button class="lnk" type="button" data-bi="${j}">Attached image</button>`:`<label class="lnk" style="display:inline-flex;align-items:center">Attach screenshot<input type="file" accept="image/*" data-batt="${j}" hidden></label>`}${vs.length?`<button class="lnk" type="button" data-bx="${j}">Chrono readings</button>`:''}${b.manual?`<button class="lnk" type="button" data-bdel="${j}">Remove</button>`:''}</div>
+  <div class="notes">${b.manual?`<div class="shotsrow"><label class="status" for="bn${j}" style="margin:0">Name</label><input id="bn${j}" data-bname="${j}" value="${esc(b.name||'')}" placeholder="e.g. Cold bore, sighters"></div>`:''}${shotsCtl('data-bshots',j,b)}
+    <label class="status" for="bnote${j}" style="display:block;margin:0 0 4px">Your note</label><textarea id="bnote${j}" data-bnote="${j}" placeholder="What this group was">${esc(b.note||'')}</textarea></div></article>`}
+function dialCtl(s,i){const u=unitOf(rifle(SES.rifleId)),cx=num(s.panel?.x),cy=num(s.panel?.y);
+  const de=s.dE!=null&&cy!=null?s.dE-toU(cy,u):null,dw=s.dW!=null&&cx!=null?s.dW-toU(cx,u):null;
+  // Standard error of the group's vertical centre: how far one group's dope can be off by chance.
+  const n=shotsOf(s)||5,ysd=num(s.panel?.ysd),se=ysd!=null&&n>1?toU(ysd,u)/Math.sqrt(n):null;
+  return `<div class="shotsrow"><span class="status" style="margin:0">${u}</span><label class="status" for="de${i}" style="margin:0">Dialled up</label><input id="de${i}" type="number" step="0.05" inputmode="decimal" data-de="${i}" value="${s.dialE??''}" placeholder="${s.dE!=null?fd(s.dE,u):''}" style="width:80px"><label class="status" for="dw${i}" style="margin:0">Wind hold (L −)</label><input id="dw${i}" type="number" step="0.05" inputmode="decimal" data-dw="${i}" value="${s.dialW??''}" placeholder="${s.dW!=null?fd(s.dW,u):'none'}" style="width:80px"></div>
+  <p class="status" style="margin:0 0 8px">${s.dE!=null?`Dialled ${fd(s.dE,u)} up · ${esc(s.dSrc)}.`:'No elevation dialled yet: type it here and the groups after it follow.'}${s.dW!=null?` Held ${fw(s.dW,u)} · ${esc(s.hSrc)}.`:' No wind hold entered.'}${de!=null?` Group centre ${fs(toU(cy,u),u==='mil'?1:2)} up → <b>dope ${fd(de,u)} up</b>${se!=null?` ± ${fd(se,u)} (one group of ${n})`:''}.`:''}${dw!=null?` Wind hold that would have centred it: ${fw(dw,u)}.`:cx!=null?` Centre ${fw(toU(cx,u),u).replace('no hold','on the aim point')} of the aim point: enter the hold used to read the wind.`:''}</p>`}
+function groupCard(s,i){const a=A;
+  const flags=a.shots.filter(o=>o.s===s&&o.flags.length);const gsd=s.nv>1?s.vsd:a.csd;
+  const ev=Math.sqrt(a.oUse**2+(a.kUse*(gsd||0))**2),eh=a.hRms;const E=mc(eh,ev,20000);s.exp=E;
+  const verdict=s.size>E.p90?['worse','Worse than expected']:s.size<E.p10?['better','Better than expected']:['ok','As expected'];
+  const R=[];
+  if(verdict[0]==='worse'){const hx=s.h>1.3*eh,vx=s.v>1.3*ev;R.push(hx&&!vx?`Horizontal is the excess (${f(s.h)} vs ${f(eh)} MOA expected): wind or technique, not ammo.`:vx&&!hx?`Vertical is the excess (${f(s.v)} vs ${f(ev)} MOA expected) beyond what the velocities explain: position or a flyer.`:`Both axes are wider than this rifle and load should give: look at position and conditions.`)}
+  if(verdict[0]==='better')R.push(`Tighter than the velocities predict (${f(s.size)} against ${f(E.med)} MOA). Note what was different.`);
+  flags.forEach(o=>{const rest=s.holes.filter(h=>h!==o.h);const without=spread(rest)*(s.size/(spread(s.holes)||s.size));R.push(`Shot ${o.h.n} was ${o.flags.includes('warm')?'a slow warm-up shot':'a velocity flyer'} (${o.h.read.v.toFixed(0)} fps). `+(without<s.size-0.03?`Without it the group is ${f(without)} MOA.`:`Removing it barely changes the group.`))});
+  if(s.nv>1&&s.vsd>12)R.push(`Velocity SD ${f(s.vsd,1)} fps in this string puts about ${f(a.kUse*s.vsd)} MOA of vertical on target.`);
+  if(isFinite(s.other)&&s.other>0.18)R.push(`Vertical not explained by velocity is ${f(s.other)} MOA here: check bipod preload, bag squeeze and cheek pressure.`);
+  if(s.tech)R.push(`Marked as a technique change: horizontal ${f(s.h)} MOA against ${f(a.hAvg)} session average.`);
+  if(s.holes.some(h=>h.missed))R.push('The Xero missed a shot here; its match is inferred.');
+  if(!R.length)R.push('Nothing beyond normal spread for this rifle and load.');
+  const hi=Math.max(E.p90,s.size)*1.15,P=x=>x/hi*100;
+  return `<article class="gcard"><div class="ghead"><h3>${glabel(s)?esc(glabel(s))+' · ':''}${esc(sname(s,i))}${s.t!=null?' · '+hhmm(s.t):s.reads?.length?' · chrono '+esc(s.reads[0].tt.slice(0,5)):''}</h3><span>${esc(s.score)}</span><span class="verdict ${verdict[0]}">${verdict[1]}</span></div>
+  <div class="gbody"><div class="tgt"><svg data-g="${i}" role="img" aria-label="Hole positions"></svg></div>
+  <div><div class="stats">
+    <div><span>Size MOA</span><b>${f(s.size)}</b></div><div><span>Horiz SD</span><b>${f(s.h)}</b></div><div><span>Vert SD</span><b>${f(s.v)}</b></div>
+    <div><span>Mean fps</span><b>${f(s.vm,0)}</b></div><div><span>SD fps</span><b>${f(s.vsd,1)}</b></div><div><span>ES fps</span><b>${f(s.ves,0)}</b></div>
+  </div>
+  <div class="exp" style="margin-top:10px"><b>Expected ${f(E.med)} MOA</b>, 80% of groups ${f(E.p10)}–${f(E.p90)}; this group ${f(s.size)}
+    <div class="scale"><span class="rng" style="left:${P(E.p10)}%;width:${P(E.p90)-P(E.p10)}%"></span><span class="med" style="left:${P(E.med)}%"></span><span class="act" style="left:${P(s.size)}%"></span></div>
+    <div class="ax"><span>0</span><span>${f(hi/2)}</span><span>${f(hi)} MOA</span></div></div></div></div>
+  <div class="glinks">${s.imgUrl?`<button class="lnk" type="button" data-vi="${i}">ShotMarker screenshot</button>`:`<label class="lnk" style="display:inline-flex;align-items:center">Attach screenshot<input type="file" accept="image/*" data-att="${i}" hidden></label>`}<button class="lnk" type="button" data-vx="${i}">Chrono readings</button></div>
+  <ul class="recs">${R.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
+  <div class="notes">${s.hand?`<p class="hw">On the screenshot: ${esc(s.hand)}</p>`:''}
+    <div class="shotsrow"><label class="status" for="gl${i}" style="margin:0">Label</label><input id="gl${i}" data-label="${i}" value="${esc(s.label??'')}" placeholder="${esc(readMark(s)||'e.g. #4')}" style="width:110px;flex:0 0 auto"><span class="status" style="margin:0">${gidx(s)!=null&&SES.strings.some(o=>o!==s&&gidx(o)===gidx(s))?'<b style="color:var(--acc)">same number as another group: change one</b>':s.label!=null&&s.label!==''?'typed; its number is used for matching':readMark(s)?'read from the screenshot; type to change':'none on the screenshot; a number here helps matching'}</span></div>
+    ${dialCtl(s,i)}
+    ${shotsCtl('data-shots',i,s)}${pinCtl(s,i)}
+    <label class="status" for="n${i}" style="display:block;margin:0 0 4px">Your note</label><textarea id="n${i}" data-note="${i}" placeholder="Dial, wind, what changed">${esc(s.note)}</textarea>
+    <label class="chk"><input type="checkbox" data-tech="${i}" ${s.tech?'checked':''}>Technique changed for this string</label></div></article>`}
+
+function drawTargets(){if(!A)return;document.querySelectorAll('svg[data-g]').forEach(svg=>{const s=SES.strings[+svg.dataset.g];if(!s)return;const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const cx=mean(s.holes.map(h=>h.x)),cy=mean(s.holes.map(h=>h.y));const r=Math.max(.35,...s.holes.map(h=>Math.max(Math.abs(h.x-cx),Math.abs(h.y-cy))))*1.25;
+  const sc=Math.min(W,H)/2/r,X=x=>W/2+(x-cx)*sc,Y=y=>H/2-(y-cy)*sc;let g='';
+  for(let q=Math.ceil((cx-r*W/H)/.25)*.25;q<=cx+r*W/H;q+=.25)g+=`<line x1="${X(q)}" x2="${X(q)}" y1="0" y2="${H}" stroke="var(--rule)" stroke-width="${Math.abs(q)<1e-6?1.5:.5}"/>`;
+  for(let q=Math.ceil((cy-r)/.25)*.25;q<=cy+r;q+=.25)g+=`<line y1="${Y(q)}" y2="${Y(q)}" x1="0" x2="${W}" stroke="var(--rule)" stroke-width="${Math.abs(q)<1e-6?1.5:.5}"/>`;
+  g+=`<text x="6" y="${H-6}">grid 0.25 MOA</text>`;
+  s.holes.forEach(h=>{const o=A.shots.find(o=>o.h===h);const fl=o&&o.flags.length;g+=`<circle cx="${X(h.x)}" cy="${Y(h.y)}" r="7" fill="${h.missed||h.inferred?'var(--bg)':fl?'var(--acc)':'var(--ink)'}" stroke="${fl?'var(--acc)':'var(--ink)'}" stroke-width="2"><title>${esc(`Shot ${h.n}${h.read?': '+h.read.v.toFixed(1)+' fps, speed rank '+vrank(s,h)+' of '+s.holes.filter(o=>o.read).length:''}${h.score?', '+h.score:''}`)}</title></circle><text x="${X(h.x)+10}" y="${Y(h.y)-6}">${lab(s,h)}</text>`});
+  g+=`<text x="${W-6}" y="${H-6}" text-anchor="end">shot(speed rank)</text>`;
+  svg.innerHTML=g})}
+
+function draw(){const s=$('sc');const W=s.clientWidth,H=s.clientHeight;if(!W||!A||!A.ready){s.innerHTML='';return}
+  const m={l:52,r:16,t:16,b:42},pts=A.shots;const xm=Math.max(45,...pts.map(o=>Math.abs(o.h.dv)))*1.1,ym=Math.max(.6,...pts.map(o=>Math.abs(o.h.dy)))*1.1;
+  const X=v=>m.l+(v+xm)/(2*xm)*(W-m.l-m.r),Y=v=>m.t+(ym-v)/(2*ym)*(H-m.t-m.b);const step=W<520?20:10;let g='';
+  for(let v=-Math.floor(xm/step)*step;v<=xm;v+=step)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)" stroke-width="${v?0.5:1}"/><text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle">${v>0?'+':v<0?'−':''}${Math.abs(v)}</text>`;
+  const ys=W<520?0.4:0.2;for(let v=-Math.floor(ym/ys)*ys;v<=ym+1e-9;v+=ys){v=Math.round(v*100)/100;g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)" stroke-width="${v?0.5:1}"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${v>0?'+':v<0?'−':''}${Math.abs(v).toFixed(1)}</text>`}
+  g+=`<text x="${W-m.r}" y="${H-6}" text-anchor="end">Velocity vs string mean, fps</text><text x="12" y="${H/2}" text-anchor="middle" transform="rotate(-90 12 ${H/2})">Height vs group centre, MOA</text>`;
+  g+=`<line x1="${X(-xm)}" y1="${Y(-xm*A.k)}" x2="${X(xm)}" y2="${Y(xm*A.k)}" stroke="var(--acc)" stroke-width="2"/>`;
+  const sh=(i,x,y,r,fill,stroke)=>{i%=4;const a=`fill="${fill}" stroke="${stroke}" stroke-width="2"`;return i==0?`<circle cx="${x}" cy="${y}" r="${r}" ${a}/>`:i==1?`<rect x="${x-r*.88}" y="${y-r*.88}" width="${r*1.76}" height="${r*1.76}" ${a}/>`:i==2?`<path d="M${x},${y-r*1.15}L${x+r*1.05},${y+r*.75}L${x-r*1.05},${y+r*.75}Z" ${a}/>`:`<path d="M${x},${y-r*1.2}L${x+r*1.1},${y}L${x},${y+r*1.2}L${x-r*1.1},${y}Z" ${a}/>`};
+  for(const o of pts){const fl=o.flags.length,si=A.strs.indexOf(o.s);g+=`<g><title>${esc(`${sname(o.s,si)} shot ${o.h.n}: ${o.h.read.v.toFixed(1)} fps (${fs(o.h.dv,1)}), height ${fs(o.h.dy)} MOA${fl?' · '+o.flags.join(', '):''}${o.h.inferred?' · inferred match':''}`)}</title>${sh(si,X(o.h.dv),Y(o.h.dy),6,o.h.inferred?'var(--panel)':fl?'var(--acc)':'var(--ink)',fl?'var(--acc)':'var(--ink)')}</g>`;
+    if(fl)g+=`<text x="${X(o.h.dv)+10}" y="${Y(o.h.dy)+4}">${o.flags.includes('warm')?'warm-up':'flyer'}</text>`}
+  g+=`<text x="${Math.min(X(xm*.55),W-m.r-4)}" y="${Y(xm*.55*A.k)-12}" text-anchor="end" style="fill:var(--acc)">${f(A.k*10)} MOA per 10 fps · r ${f(A.r)}</text>`;s.innerHTML=g}
+const roS=new ResizeObserver(()=>draw());roS.observe($('sc'));
+const roG=new ResizeObserver(()=>drawTargets());roG.observe($('groups'));
+
+function groupsHTML(){const L=SES.strings.map((s,i)=>({t:s.t??(s.reads?.length?s.reads[s.reads.length-1].t:-1)??-1,h:A&&A.ready?groupCard(s,i):''})).concat((SES.blanks||[]).map((b,j)=>({t:b.t??1e9,h:blankCard(b,j)})));
+  return L.sort((x,y)=>x.t-y.t).map(x=>x.h).join('')+`<p><button id="bBlank" type="button">Add a group without a screenshot</button></p>`}
+function render(){
+  dials();A=analyse();const a=A;const n=SES.strings.length;zeroNote();
+  const nb=(SES.blanks||[]).length;$('gTitle').textContent=n+nb?`Groups (${n+nb})`:'Groups';
+  if(!n||!a.ready){$('sumBox').hidden=true;$('groups').innerHTML=`<p class="empty">${!n?'Add one ShotMarker screenshot per string.':'Add the Garmin Xero CSV for this session to match velocities.'}</p>`+groupsHTML();
+    rows('tFind','');rows('tVel','');rows('tShot','');$('split').textContent='';$('ball').textContent='';$('title').textContent='Shot analysis';return}
+  $('sumBox').hidden=false;const res=scenarios().map(s=>({...s,...mc(s.h,s.v)}));$('ammoNote').textContent=a.ammoNote||'';const now=res[0];
+  $('title').textContent=a.r>=0.7?`Vertical is mostly velocity: it explains ${pct(a.r2)} of the height spread`:a.r>=0.4?`Velocity explains ${pct(a.r2)} of the vertical; position matters as much`:`Velocity barely drives vertical here (r ${f(a.r)})`;
+  const R=rifle(SES.rifleId),M=ammo(SES.ammoId);
+  $('lede').textContent=`${R?R.name+(R.zero?' ('+R.zero+' yd zero)':''):'No rifle picked'} · ${M?M.name:'no load picked'} · ${SES.can?(can(SES.can)?.name||'suppressed'):'unsuppressed'} · ${SES.date} · ${a.D} yd${SES.temp!=null?' · '+SES.temp+'°F':''}${SES.elev!=null?' · '+SES.elev+' ft':''}${SES.incl?' · '+SES.incl+'° incline':''}. ${a.n} matched shots in ${n} strings; ${pct(now.p)} of 5-shot groups would come in under 0.5 MOA (median ${f(now.med)} MOA).`;
+  const K=[[pct(now.p),'groups under 0.5 MOA now'],[f(now.med)+' MOA','median 5-shot group'],[f(a.r)+' · '+f(a.k*10),'r, and MOA of height per 10 fps'],[f(a.ssd,1)+' → '+f(a.csd,1),'fps SD, all shots → clean'],[f(a.other)+' MOA','vertical not from velocity'],[String(roundsOf(SES)),'rounds fired this session']];
+  $('kpis').innerHTML=K.map(k=>`<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
+  const shp=['<circle r="5"','<rect x="-4.4" y="-4.4" width="8.8" height="8.8"','<path d="M0,-5.7L5.2,3.7L-5.2,3.7Z"','<path d="M0,-6L5.5,0L0,6L-5.5,0Z"'];
+  $('leg').innerHTML=a.strs.map((s,i)=>`<span><svg width="14" height="14" viewBox="-7 -7 14 14" style="vertical-align:-2px;margin-right:5px">${shp[i%4]} fill="var(--ink)"/></svg>${esc(sname(s,i))}</span>`).join('')+`<span><i style="width:12px;height:12px;border-radius:6px;background:var(--acc)"></i>Warm-up or flyer</span><span><i style="width:12px;height:12px;border-radius:6px;border:2px solid var(--ink)"></i>Inferred match</span>`;
+  $('ladder').innerHTML=res.map(s=>`<div class="row ${s.cls||''}"><div class="lab">${esc(s.lab)}<small>${esc(s.sub)} · H ${f(s.h)}, V ${f(s.v)} MOA · median ${f(s.med)}</small><div class="track"><i style="width:${(s.p*100).toFixed(1)}%"></i><span class="goal"></span></div></div><div class="v">${pct(s.p)}</div></div>`).join('');
+  $('groups').innerHTML=groupsHTML();
+  rows('tFind',findings().map(x=>`<tr><td><b>${esc(x.t)}</b></td><td>${esc(x.e)}</td><td>${conf(x.c)}</td><td class="rec">${esc(x.rec)}</td></tr>`).join(''));
+  rows('tVel',[['All shots',a.shots.length,a.sm,a.ssd,a.ses],['Without warm-ups and flyers',a.clean.length,a.cm,a.csd,a.ces],...a.strs.map((s,i)=>[sname(s,i),s.nv,s.vm,s.vsd,s.ves])].map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${r[1]}</td><td class="n">${f(r[2],1)}</td><td class="n">${f(r[3],1)}</td><td class="n">${f(r[4],1)}</td></tr>`).join(''));
+  $('velNote').textContent=`${f(a.csd,1)} fps SD puts ${f(a.k*a.csd)} MOA of vertical on target; 8 fps would give ${f(a.k*8)}.`;
+  $('split').innerHTML=`σ<sub>y</sub> = ${f(a.sy,3)} MOA, σ<sub>v</sub> = ${f(a.sv,1)} fps (pooled, df ${a.df})<br>k = ${f(a.k,4)} MOA/fps → kσ<sub>v</sub> = ${f(a.k*a.sv,3)}<br>other = √(${f(a.sy,3)}² − ${f(a.k*a.sv,3)}²) = <b>${f(a.other,3)} MOA</b> ±${pct(1/Math.sqrt(2*a.df))}`;
+  $('ball').innerHTML=a.kb?`t = ${f(a.tof,3)} s from ${a.sm.toFixed(0)} → ${SES.vd} fps over ${a.D} yd<br>drop = ½gt²${SES.incl?' · cos '+SES.incl+'°':''} = ${f(a.drop,1)} MOA<br>k ≈ 2·drop/v = <b>${f(a.kb*10)} MOA per 10 fps</b>; measured ${f(a.k*10)}. Expected group sizes use the ${a.kSrc}.`:'Downrange velocity comes from the screenshots, or type it above.';
+  $('matchNote').textContent=a.strs.some(s=>s.cands.length>1)?'Hollow markers and italic rows are inferred matches. Switch a string\'s match if your notes say otherwise.':'Every hole has one reading, matched in time order.';
+  $('matchCtl').innerHTML=a.strs.map((s,i)=>s.cands.length>1?`<label class="status" style="margin:0">${esc(sname(s,i))} <select data-m="${i}">${s.cands.map((c,j)=>`<option value="${j}" ${j==s.matchIdx?'selected':''}>readings → holes ${c.map.map(x=>x+1).join(',')} (r ${f(c.r)})</option>`).join('')}</select></label>`:'').join('');
+  rows('tShot',a.strs.flatMap((s,i)=>s.holes.map(h=>{const o=a.shots.find(o=>o.h===h);const fl=[...(o?.flags||[]).map(x=>x=='warm'?'warm-up':'flyer'),h.missed?'no reading':'',h.inferred?'inferred':''].filter(Boolean);
+    return `<tr${h.inferred?' style="font-style:italic"':''}><td>${esc(sname(s,i))}</td><td>${esc(lab(s,h))}</td><td>${esc(h.score)}</td><td>${esc(h.read?.tt||'')}</td><td class="n">${h.read?h.read.v.toFixed(1):'–'}</td><td class="n">${h.read?fs(h.dv,1):'–'}</td><td class="n">${fs(h.y)}</td><td class="n">${fs(h.dy)}</td><td class="n">${o?fs(o.res):'–'}</td><td>${fl.map(x=>`<span class="tag ${x=='inferred'||x=='no reading'?'lo':'fl'}">${x}</span>`).join(' ')}</td></tr>`})).join(''));
+  draw();drawTargets();$('expl').innerHTML='';
+}
+
+// ---------- library ----------
+const autoShots=s=>Math.max((s.reads||[]).length,(s.holes||[]).length);
+const shotsOf=s=>s.shots!=null&&s.shots!==''?+s.shots:autoShots(s);
+const roundsOf=S=>[...(S.strings||[]),...(S.blanks||[])].reduce((t,s)=>t+shotsOf(s),0)+(S.extra||[]).length;
+function renderDope(){const M=new Map();
+  LIB.sessions.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach(x=>{const R=rifle(x.rifleId),u=unitOf(R);(x.strings||[]).forEach(g=>{if(g.dE==null)return;const cy=num(g.panel?.y),cx=num(g.panel?.x);
+    const k=[x.rifleId,x.ammoId,x.dist].join('|');const row={R,M:ammo(x.ammoId),dist:x.dist,date:x.date,u,e:g.dE,w:g.dW,de:cy!=null?g.dE-toU(cy,u):null,dw:cx!=null&&g.dW!=null?g.dW-toU(cx,u):null};
+    if(!M.has(k))M.set(k,{...row,n:1,all:[row]});else{const m=M.get(k);m.n++;m.all.push(row)}})});
+  const L=[...M.values()].map(m=>{const ds=m.all.filter(r=>r.date===m.date&&r.de!=null);const avg=k=>ds.length?mean(ds.map(r=>r[k]).filter(v=>v!=null)):null;return {...m,de:avg('de'),dw:avg('dw'),e:m.all[m.all.length-1]?.e}});
+  rows('tDope',L.length?L.map(m=>`<tr><td>${esc(m.R?.name||'–')}</td><td>${esc(m.M?.name||'–')}</td><td class="n">${m.dist??'–'} yd</td><td>${esc(m.date||'')}</td><td class="n">${fd(m.all.find(r=>r.date===m.date).e,m.u)} ${m.u}</td><td class="n"><b>${fd(m.de,m.u)} up</b></td><td class="n">${m.n}</td></tr>`).join(''):`<tr><td colspan="7" class="empty">Dial-ins appear here once you save a session with them.</td></tr>`)}
+function renderLib(){renderDope();
+  const cv=$('sCan').value||SES?.can||'';$('sCan').innerHTML=`<option value="">No suppressor</option>`+LIB.cans.map(c=>`<option value="${esc(c.id)}" ${c.id===cv?'selected':''}>${esc(c.name)}</option>`).join('');
+  $('canList').innerHTML=LIB.cans.length?LIB.cans.map(c=>`<span class="tag" style="font-size:14px;padding:6px 10px">${esc(c.name)}${c.notes?' · '+esc(c.notes):''} <button class="small" data-dc="${esc(c.id)}" type="button" aria-label="Remove ${esc(c.name)}">Remove</button></span>`).join(''):'<span class="empty">No suppressors yet.</span>';
+  zeroNote();
+  const opt=(list,sel,none)=>`<option value="">${none}</option>`+list.map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('');
+  $('sRifle').innerHTML=opt(LIB.rifles,SES?.rifleId,'Pick a rifle');const AM=allAmmo(),og=(lab,l)=>l.length?`<optgroup label="${lab}">${l.map(x=>`<option value="${esc(x.id)}" ${x.id===SES?.ammoId?'selected':''}>${esc(x.name)}${x.lot?' · lot '+esc(x.lot):''}</option>`).join('')}</optgroup>`:'';
+  $('sAmmo').innerHTML=`<option value="">Pick a load</option>`+og('Factory loads',AM.filter(a=>a.factory))+og('Your loads',AM.filter(a=>!a.factory));
+  rows('tRifles',LIB.rifles.length?LIB.rifles.map(r=>{const ss=LIB.sessions.filter(s=>s.rifleId===r.id);const cnt=(num(r.start)||0)+ss.reduce((t,s)=>t+(s.rounds||0),0);
+    return `<tr><td><b>${esc(r.name)}</b></td><td>${esc([r.cal,r.zero&&r.zero+' yd zero '+(r.zeroCan?'with '+(can(r.zeroCan)?.name||'suppressor'):'unsuppressed'),r.barrel&&r.barrel+'" '+(r.twist?'1:'+r.twist+' ':'')+'barrel',r.action,r.scope].filter(Boolean).join(' · '))}${[r.chassis,r.barrelMaker,r.muzzle,r.trigger,r.mount,r.notes].some(Boolean)?`<details><summary style="min-height:32px;font-weight:500;font-size:14px">Build</summary><div class="status" style="margin:0">${[['Chassis',r.chassis],['Barrel',r.barrelMaker],['Muzzle',r.muzzle],['Trigger',r.trigger],['Mount',r.mount],['Notes',r.notes]].filter(x=>x[1]).map(x=>`<b>${x[0]}:</b> ${esc(x[1])}`).join('<br>')}</div></details>`:''}</td><td class="n"><span class="count">${cnt}</span></td><td class="n">${ss.length}</td><td><button class="small" data-er="${esc(r.id)}" type="button">Edit</button></td></tr>`}).join(''):`<tr><td colspan="5" class="empty">No rifles yet. Add one with New beside the rifle picker.</td></tr>`);
+  rows('tAmmo',allAmmo().map(a=>{const ss=LIB.sessions.filter(s=>s.ammoId===a.id&&isFinite(s.velSd)&&s.velSd!=null);
+    const src=/^https:\/\//.test(a.url||'')?` · <a href="${esc(a.url)}">${esc(a.maker||'maker')} page</a>`:'';
+    return `<tr><td><b>${esc(a.name)}</b>${a.factory?' <span class="tag lo">factory</span>':''}</td><td>${esc([a.item&&'#'+a.item,a.cal,a.v&&a.v+' fps'+(a.tb?' ('+a.tb+'" test barrel)':''),a.g1&&'G1 '+a.g1,a.g7?'G7 '+a.g7:'G7 not published',a.lot&&'lot '+a.lot].filter(Boolean).join(' · '))}${src}</td><td class="n">${ss.length?f(mean(ss.map(s=>s.velSd)),1):'–'}</td><td><button class="small" data-ea="${esc(a.id)}" type="button">${a.factory?'Add lot':'Edit'}</button></td></tr>`}).join(''));
+  const hs=LIB.sessions.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  rows('tHist',hs.length?hs.map(s=>`<tr><td>${esc(s.date)}</td><td>${esc(rifle(s.rifleId)?.name||'–')}</td><td>${esc(ammo(s.ammoId)?.name||'–')}${s.can?' · '+esc(can(s.can)?.name||'suppressed'):''}</td><td class="n">${(s.strings||[]).length}</td><td class="n">${esc(s.rounds??'–')}</td><td class="n">${f(s.medSize)}</td><td class="n">${f(s.velSd,1)}</td><td><button class="small" data-os="${esc(s.id)}" type="button">Open</button> <button class="small" data-ds="${esc(s.id)}" type="button">Delete</button></td></tr>`).join(''):`<tr><td colspan="8" class="empty">No saved sessions.</td></tr>`);
+}
+const RF=[['rName','name'],['rCal','cal'],['rAction','action'],['rChassis','chassis'],['rBmaker','barrelMaker'],['rBarrel','barrel'],['rTwist','twist'],['rMuzzle','muzzle'],['rTrigger','trigger'],['rScope','scope'],['rMount','mount'],['rClick','click'],['rSight','sight'],['rZero','zero'],['rZeroCan','zeroCan'],['rStart','start'],['rNotes','notes']];
+const AF=[['aName','name'],['aBullet','bullet'],['aWt','wt'],['aLot','lot'],['aG1','g1'],['aG7','g7'],['aV','v'],['aNotes','notes']];
+let editR=null,editA=null,pendingDel=null;
+function openEd(kind,obj){$('rZeroCan').innerHTML=`<option value="">No suppressor</option>`+LIB.cans.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');const [ed,F,t,dl]=kind==='r'?['rifleEd',RF,'rifleEdT','rDel']:['ammoEd',AF,'ammoEdT','aDel'];
+  F.forEach(([id,k])=>$(id).value=obj?.[k]??'');$(t).textContent=obj?'Edit '+obj.name:(kind==='r'?'New rifle':'New load');$(dl).hidden=!obj;$(dl).textContent='Delete';$(ed).hidden=false;$(ed).scrollIntoView({block:'nearest'});$(F[0][0]).focus();
+  if(kind==='r')editR=obj;else editA=obj}
+$('bNewRifle').onclick=()=>openEd('r',null);$('bNewAmmo').onclick=()=>openEd('a',null);
+$('rCancel').onclick=()=>$('rifleEd').hidden=true;$('aCancel').onclick=()=>$('ammoEd').hidden=true;
+$('rSaveB').onclick=async()=>{if(!$('rName').value.trim()){$('rName').focus();return}const o={id:editR?.id||'r'+uid()};RF.forEach(([id,k])=>o[k]=$(id).value.trim());$('rifleEd').hidden=true;SES.rifleId=o.id;await put('rifles',o);render()};
+$('aSaveB').onclick=async()=>{if(!$('aName').value.trim()){$('aName').focus();return}const o={...(editA?.factory?FACTORY.find(x=>x.id===editA.id):{}),id:editA?.id||'a'+uid()};AF.forEach(([id,k])=>o[k]=$(id).value.trim());$('ammoEd').hidden=true;SES.ammoId=o.id;await put('ammo',o);render()};
+$('rDel').onclick=async()=>{if(pendingDel!==editR.id){pendingDel=editR.id;$('rDel').textContent='Press again to delete';return}pendingDel=null;$('rifleEd').hidden=true;await del('rifles',editR.id)};
+$('aDel').onclick=async()=>{if(editA?.factory&&!LIB.ammo.some(x=>x.id===editA.id)){$('ammoEd').hidden=true;return}if(pendingDel!==editA.id){pendingDel=editA.id;$('aDel').textContent='Press again to delete';return}pendingDel=null;$('ammoEd').hidden=true;await del('ammo',editA.id)};
+
+function snapshot(){readSetup();dials();const a=A&&A.ready?A:null;const sizes=SES.strings.map(s=>s.size).filter(isFinite).sort((x,y)=>x-y);
+  return {id:SES.id,date:SES.date,can:SES.can,rifleId:SES.rifleId,ammoId:SES.ammoId,dist:SES.dist,temp:SES.temp,elev:SES.elev,incl:SES.incl,vd:SES.vd,rounds:roundsOf(SES),
+    medSize:sizes.length?sizes[Math.floor((sizes.length-1)/2)]:null,velSd:a?a.csd:null,r:a?a.r:null,
+    strings:SES.strings.map(s=>({id:s.id,name:s.name,t:s.t,score:s.score,hand:s.hand,note:s.note,tech:s.tech,img:s.img||null,pin:s.pin??null,shots:s.shots??null,idx:s.idx??null,gno:s.gno??null,label:s.label??null,dialE:s.dialE??null,dialW:s.dialW??null,rE:s.rE??null,rW:s.rW??null,dE:s.dE??null,dW:s.dW??null,panel:s.panel,matchIdx:s.matchIdx||0,holes:s.holes.map(h=>({n:h.n,x:+h.x.toFixed(3),y:+h.y.toFixed(3),score:h.score}))})),
+    reads:xeroReads.map(r=>({n:r.n,v:r.v,t:r.t,tt:r.tt})),xeroFiles:SES.xeroFiles||[],blanks:(SES.blanks||[]).map(b=>({id:b.id,key:b.key??null,t:b.t??null,name:b.name||'',note:b.note||'',shots:b.shots??null,manual:!!b.manual,img:b.img||null,saved:true,n:(b.reads||[]).length}))}}
+$('bSave').onclick=async()=>{if(!SES.strings.length){msg('Nothing to save yet.',true);return}readSetup();if(!SES.rifleId){msg('Pick or add the rifle first, so the rounds count against it.',true);$('sRifle').focus();return}
+  if(SES.demo){SES.id=uid();SES.demo=false}await put('sessions',snapshot());msg(store.ok?`Session saved; ${roundsOf(SES)} rounds added to ${rifle(SES.rifleId)?.name||'the rifle'}.`:'Kept for this visit only: saving needs the page open in Claude.')};
+function openSession(s){xeroReads=(s.reads||[]).map(r=>({...r}));SES={...blank(),...s,strings:(s.strings||[]).map(x=>({...x,imgUrl:x.img?'/_blob/'+x.img:null,holes:x.holes.map(h=>({...h})),cands:null})),extra:[],blanks:(s.blanks||[]).map(b=>({...b,imgUrl:b.img?'/_blob/'+b.img:null}))};
+  const mi=SES.strings.map(x=>x.matchIdx);assign();SES.strings.forEach((x,i)=>x.matchIdx=mi[i]||0);writeSetup();render()}
+
+// ---------- events ----------
+function zeroNote(){const R=rifle(SES?.rifleId);const el=$('zeroNote');if(!el)return;if(!R||!SES.strings.length&&!R){el.innerHTML='';return}
+  const zc=R.zeroCan||'',sc=SES.can||'';el.innerHTML=zc===sc?'':`<div class="warnbox">${esc(R.name)} is zeroed ${zc?'with the '+(can(zc)?.name||'suppressor'):'without a suppressor'}, but this session is ${sc?'with the '+(can(sc)?.name||'suppressor'):'unsuppressed'}. Expect the point of impact to shift and velocity to change by a few fps: confirm the zero before reading dope from this session. Group sizes are not affected.</div>`}
+$('cAdd').onclick=async()=>{const n=$('cName').value.trim();if(!n){$('cName').focus();return}await put('cans',{id:'c'+uid(),name:n,notes:$('cNotes').value.trim()});$('cName').value='';$('cNotes').value=''};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.vi!=null){const i=+b.dataset.vi,st=SES.strings[i];view(`ShotMarker · ${sname(st,i)}`,`<img src="${esc(st.imgUrl)}" alt="ShotMarker screenshot of ${esc(sname(st,i))}">`)}
+  if(b.dataset.vx!=null){const st=SES.strings[+b.dataset.vx];chronoView(st,sname(st,+b.dataset.vx))}
+  if(b.dataset.bi!=null){const bl=SES.blanks[+b.dataset.bi];view(bname(bl),`<img src="${esc(bl.imgUrl)}" alt="Attached image">`)}
+  if(b.dataset.bx!=null){const bl=SES.blanks[+b.dataset.bx];chronoView(bl,bname(bl))}
+  if(b.dataset.bdel!=null){SES.blanks.splice(+b.dataset.bdel,1);render()}
+  if(b.id==='bBlank'){(SES.blanks||(SES.blanks=[])).push({id:uid(),manual:true,name:'',note:'',shots:5,reads:[]});render();msg('Group added without a screenshot: set its shot count.')}
+  if(b.dataset.dc){if(pendingDel!==b.dataset.dc){pendingDel=b.dataset.dc;b.textContent='Confirm';return}pendingDel=null;del('cans',b.dataset.dc)}
+  if(b.dataset.er)openEd('r',rifle(b.dataset.er));if(b.dataset.ea)openEd('a',ammo(b.dataset.ea));
+  if(b.dataset.os){openSession(LIB.sessions.find(s=>s.id===b.dataset.os));msg('Opened the saved session.');scrollTo({top:0})}
+  if(b.dataset.ds){if(pendingDel!==b.dataset.ds){pendingDel=b.dataset.ds;b.textContent='Confirm';return}pendingDel=null;del('sessions',b.dataset.ds)}});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.dataset.att!=null&&t.files[0]){const st=SES.strings[+t.dataset.att],file=t.files[0];t.value='';st.imgUrl=URL.createObjectURL(file);render();
+    const id=await keep(file);if(!id){msg('Screenshot shown for this visit only: storing it needs the page open in Claude.',true);return}st.img=id;
+    if(LIB.sessions.some(x=>x.id===SES.id)&&!SES.demo){await put('sessions',snapshot());msg('Screenshot attached and saved with this session.')}else msg('Screenshot attached. Save the session to keep it.');return}
+  if(t.dataset.shots!=null){SES.strings[+t.dataset.shots].shots=t.value===''?null:Math.max(0,Math.round(+t.value));render();return}
+  if(t.dataset.label!=null){SES.strings[+t.dataset.label].label=t.value.trim()===''?null:t.value.trim();const mi=SES.strings.map(x=>[x,x.matchIdx]);assign();mi.forEach(([x,m])=>x.matchIdx=m);render();return}
+  if(t.dataset.de!=null||t.dataset.dw!=null){const k=t.dataset.de!=null?'dialE':'dialW',i=+(t.dataset.de??t.dataset.dw),st=SES.strings[i];st[k]=t.value===''?null:+t.value;
+    render();if(t.value!=='')msg(`Dial set on ${glabel(st)||sname(st,i)}; the groups after it that carry the dial now follow it.`);return}
+  if(t.dataset.idx!=null){SES.strings[+t.dataset.idx].idx=t.value===''?null:Math.round(+t.value);const mi=SES.strings.map(x=>[x,x.matchIdx]);assign();mi.forEach(([x,m])=>x.matchIdx=m);render();return}
+  if(t.dataset.bshots!=null){SES.blanks[+t.dataset.bshots].shots=t.value===''?null:Math.max(0,Math.round(+t.value));render();return}
+  if(t.dataset.bnote!=null){SES.blanks[+t.dataset.bnote].note=t.value;return}
+  if(t.dataset.bname!=null){SES.blanks[+t.dataset.bname].name=t.value;render();return}
+  if(t.dataset.pin!=null){const st=SES.strings[+t.dataset.pin];st.pin=t.value===''?null:(isNaN(+t.value)?t.value:+t.value);const mi=SES.strings.map(x=>[x,x.matchIdx]);assign();mi.forEach(([x,m])=>x.matchIdx=x===st?0:m);render();return}
+  if(t.dataset.batt!=null&&t.files[0])return attachBlank(+t.dataset.batt,t);
+  if(t.dataset.m!=null){SES.strings[+t.dataset.m].matchIdx=+t.value;render()}
+  if(t.dataset.tech!=null){SES.strings[+t.dataset.tech].tech=t.checked;render()}
+  if(t.dataset.note!=null)SES.strings[+t.dataset.note].note=t.value;
+  if(['sRifle','sAmmo','sCan','sDate','sDist','sTemp','sElev','sIncl','sVd'].includes(t.id)){if(t.id==='sRifle'){const R=rifle(t.value);if(R)$('sCan').value=R.zeroCan||''}readSetup();render()}});
+$('bNew').onclick=()=>{xeroReads=[];SES=blank();writeSetup();msg('New session. Pick the rifle and load, then add the files.');render()};
+$('bDemo').onclick=()=>{xeroReads=parseXero(DEMO_XERO);SES={...blank(),demo:true,date:'2026-12-05',dist:600,vd:1855,
+  strings:DEMO_SM.map((d,i)=>{const s=strOf(d.p);s.holes=d.holes.map(([n,x,y,sc])=>({n,x,y,score:sc}));s.note=DEMO_NOTES[i];s.tech=!!DEMO_NOTES[i];return s})};
+  assign();writeSetup();msg('The 2026-12-05 session: your Xero CSV and the four ShotMarker screenshots as read. Pick the rifle and load before saving.');render()};
+$('fXero').onchange=async e=>{try{let n=0;for(const file of [...e.target.files]){const r=parseXero(await file.text());xeroReads.push(...r);n+=r.length;keep(file).then(id=>{if(id)(SES.xeroFiles||(SES.xeroFiles=[])).push({id,name:file.name})})}
+  const how=assign();msg(`Read ${n} Xero readings.${SES.strings.length?' Lined up with '+SES.strings.length+' screenshots ('+how+').':' Now add the ShotMarker screenshots.'}`);render()}catch(err){msg('Xero file: '+err.message,true)}e.target.value=''};
+
+// ---------- Claude: screenshots and explanation ----------
+const READ_PROMPT=`This is a ShotMarker screenshot of one shot string. Copy the values printed on it; do not estimate any of them. The stats panel on the left lists: shots, x, y, size, w, h, mr, Xsd, Ysd, Rsd, 90%, v, sd, es. The header shows the string name, date and time, total score and the score of each shot. Some screens also have handwritten notes (a group number such as "#4", which may not start at 1; the scope dial, e.g. "13 1/2" up is dial_up 13.5 and "1/2 L" is dial_wind -0.5, right positive; string label, elevation dialled on the scope such as "13 1/2", and a wind hold such as "1/2 L"). Then give the pixel centre of each numbered hole (the small dot in its middle), reading the number beside it; a number sits just above and to the right of its own hole, and where holes overlap place each at its own dot. Return JSON only: {"name":string,"time":"HH:MM" 24-hour,"score":string,"shot_scores":[string],"x_moa":number,"y_moa":number,"size_moa":number,"width_moa":number,"height_moa":number,"mr_moa":number,"xsd_moa":number,"ysd_moa":number,"rsd_moa":number,"p90_moa":number,"v_fps":number,"sd_fps":number,"es_fps":number,"handwritten":string,"group_no":number,"dial_up":number,"dial_wind":number,"holes":[{"n":number,"px":number,"py":number}]}. Use null for anything not shown.`;
+let sample=null,assets=null;
+async function attachBlank(j,inp){const b=SES.blanks[j],file=inp.files[0];inp.value='';
+  if(!sample){b.imgUrl=URL.createObjectURL(file);keep(file).then(id=>{if(id)b.img=id});render();msg('Image attached for viewing; reading it into a group needs the page open in Claude.',true);return}
+  msg('Reading the screenshot…');try{const o=await sample.json(READ_PROMPT,{images:[file],modelTier:'complex'});const st=fromScreen(o);st.imgUrl=URL.createObjectURL(file);
+    keep(file).then(id=>{if(id)st.img=id});if(b.key!=null)st.pin=b.key;if(b.note)st.note=b.note;if(st.t==null&&b.t!=null)st.t=b.t;SES.strings.push(st);SES.blanks.splice(j,1);assign();render();
+    msg('Screenshot read and matched to that chrono group. Save the session to keep it.')}
+  catch(err){msg('Could not read that screenshot: '+(err.message||err.code),true)}}
+async function keep(file){if(!assets)return null;try{return (await assets.upload(file)).id}catch(e){return null}}
+function view(title,html){$('viewT').textContent=title;$('viewB').innerHTML=html;$('view').showModal()}
+$('viewX').onclick=()=>$('view').close();$('view').addEventListener('click',e=>{if(e.target===$('view'))$('view').close()});
+function chronoView(s,title){const mine=new Set((s.reads||[]));const all=xeroReads.length?xeroReads:(s.reads||[]);
+  const hole=new Map((s.holes||[]).filter(h=>h.read).map(h=>[h.read,h]));
+  const files=(SES.xeroFiles||[]).map(x=>`<a href="/_blob/${encodeURIComponent(x.id)}" target="_blank" rel="noopener">${esc(x.name||'Xero CSV')}</a>`).join(' · ');
+  const vs=(s.reads||[]).map(r=>r.v),vm=isFinite(s.vm)?s.vm:vs.length?mean(vs):NaN;if(!isFinite(s.vm)){s.vm=vm;s.vsd=sd(vs);s.ves=vs.length?Math.max(...vs)-Math.min(...vs):NaN}const rows=all.map(r=>{const h=hole.get(r);return `<tr class="${mine.has(r)?'this':''}"><td>${r.n??''}</td><td>${esc(r.tt||'')}</td><td class="n">${r.v.toFixed(1)}</td><td class="n">${mine.has(r)&&isFinite(vm)?fs(r.v-vm,1):''}</td><td>${h?esc(lab(s,h)):mine.has(r)?'unmatched':''}</td></tr>`}).join('');
+  view(`Chrono readings · ${title}`,`<p class="status" style="margin:0 0 8px">Bold rows are this string's readings, with each one's hole as shot(speed rank). Mean ${f(s.vm,0)} fps, SD ${f(s.vsd,1)}, ES ${f(s.ves,0)}.${files?' Original file: '+files:''}</p><div class="scroll"><table><thead><tr><th>Xero #</th><th>Time</th><th class="n">fps</th><th class="n">Δ string mean</th><th>Hole</th></tr></thead><tbody>${rows}</tbody></table></div>`);$('viewB').querySelector('tr.this')?.scrollIntoView({block:'center'})}
+$('fImg').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  if(!sample){msg('Reading screenshots needs Claude, which is available when this page is open in Claude.',true);return}
+  const done=[],bad=[];for(const [i,file] of files.entries()){msg(`Reading screenshot ${i+1} of ${files.length}…`);
+    try{const o=await sample.json(READ_PROMPT,{images:[file],modelTier:'complex'});const st=fromScreen(o);st.imgUrl=URL.createObjectURL(file);keep(file).then(id=>{if(id)st.img=id});done.push(st)}
+    catch(err){if(err.code==='not_granted'){msg('Reading screenshots needs permission to ask Claude.',true);return}bad.push(file.name+': '+(err.message||err.code))}}
+  SES.strings.push(...done);const vt=SES.strings.map(s=>num(s.panel.vt)).filter(x=>x>0);if(vt.length&&!SES.vd){SES.vd=Math.round(mean(vt));$('sVd').value=SES.vd}
+  const how=assign();msg(`Read ${done.length} screenshot(s)${bad.length?'; could not read '+bad.join('; '):''}.${xeroReads.length?' Velocities '+how+'.':' Now add the Xero CSV.'} Check each group against its screen.`,bad.length>0);render()};
+$('bExpl').onclick=async()=>{const box=$('expl');box.textContent='Thinking…';$('bExpl').disabled=true;
+  const F=[...$('tFind').querySelectorAll('tbody tr')].map(tr=>[...tr.cells].map(c=>c.textContent).join(' | '));
+  const G=SES.strings.map((s,i)=>`${sname(s,i)}: size ${f(s.size)}, expected ${f(s.exp?.med)} (80% ${f(s.exp?.p10)}–${f(s.exp?.p90)}), horiz SD ${f(s.h)}, vert SD ${f(s.v)}, vel SD ${f(s.vsd,1)}; note: ${s.note||'none'}`).join('\n');
+  const prompt=`You write a short explanation for a precision rifle shooter of an analysis that code has already computed. Use ONLY numbers that appear below; never compute or invent figures. Plain English, 3 short paragraphs, about 180 words: what is causing the spread, what to do first and why, what to check next session. Mark anything rated Hypothesis or one-string as tentative. No headings, lists or markdown.\n\n${$('lede').textContent}\n\nGroups:\n${G}\n\nFindings (finding | evidence | confidence | next fix):\n${F.join('\n')}\n\nProjection of groups under 0.5 MOA:\n${$('ladder').innerText}`;
+  try{await sample(prompt,{modelTier:'default',onText:({text})=>{box.innerHTML=text.split(/\n\s*\n/).map(p=>`<p>${esc(p)}</p>`).join('')}})}
+  catch(err){box.textContent=err.code==='rate_limited'?'Claude is busy; try again in a minute.':err.code==='not_granted'?'Permission to ask Claude was not given.':(err.message||'Could not write the explanation.')}
+  $('bExpl').disabled=false};
+
+// ---------- boot ----------
+SES=blank();renderLib();writeSetup();render();msg('Load the 2026-12-05 example to see a finished session, or start with your rifle and load.');
+(async()=>{const c=window.claude;
+  c?.use?.('assets').then(a=>{if(a)assets=a}).catch(()=>{});
+  c?.use?.('sample').then(s=>{if(s){sample=s;$('explBox').hidden=false}}).catch(()=>{});
+  let db=null,user=null;try{[db,user]=await Promise.all([c?.use?.('db')??null,c?.use?.('user')??null])}catch(e){}
+  const id=db&&user?await user.id().catch(()=>null):null;
+  if(!db||!id){storeNote('Rifles, loads and sessions are kept only while this page is open: open it in Claude, signed in, to save them.');return}
+  store={ok:true,base:db.doc('data/users/'+id+'/profile')};
+  const timer=setTimeout(()=>storeNote('Your saved rifles and sessions cannot be reached yet.'),10000);
+  ['rifles','ammo','sessions','cans'].forEach(kind=>store.base.collection(kind).onSnapshot(snap=>{clearTimeout(timer);storeNote('');LIB[kind]=snap.docs.map(d=>({...d.data(),id:d.id}));renderLib()},
+    err=>{clearTimeout(timer);if(err.code==='revoked'||err.code==='not_granted'){store.ok=false;storeNote('Saving is not available in this view.')}}));
+})();
+}
+</script>
+</body>
+</html>

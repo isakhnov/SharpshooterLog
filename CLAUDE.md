@@ -1,0 +1,28 @@
+# SharpshooterLog: notes for Claude
+
+## Rules that keep every decision reversible
+1. Raw inputs (screenshots, Xero CSVs, typed values, phone readings) are stored as captured and never overwritten.
+2. Results are rebuilt from raw inputs by the engine, never edited. Every stored result carries `ENGINE_VERSION`.
+3. Corrections are inputs: overrides (label, idx, pin, shots, dialE, dialW, matchIdx) sit beside the read or carried value.
+4. Code computes every number. Claude reads screenshots and writes plain-English explanations, never a figure.
+5. Every record has an owner id; row-level security limits each person to their own rows.
+
+## Domain rules
+- Dope is elevation only. Elevation is dialled and carries forward to the next group until changed.
+  Wind is a hold: per group, never dialled, never carried, never part of the dope.
+- Trued elevation dope per group = elevation dialled − the group's vertical centre (ShotMarker `y`), shown
+  with ± vertical SD / √shots. A day's value at a distance is the mean of its groups.
+- A rifle = rifle base (chassis + action + trigger, fixed for life) + barrel + scope + suppressor or none,
+  zeroed together. Changing barrel or scope makes a new rifle; swapping the suppressor does not.
+- Barrels are consumables with a rated life in rounds. Every round counts on each part it went through.
+- Parts are library records: editable, cloneable (specs copied; rounds, zero and dope never), with a link
+  to the maker's product page (`source: 'retailer'` until a maker page is found).
+
+## Engine changes
+- `packages/engine/test/golden.test.ts` pins the engine to the prototype's numbers. If a change is meant to
+  alter a number, bump `ENGINE_VERSION` and update the golden file in the same commit, saying why.
+- Monte Carlo uses a fixed seed so results repeat exactly.
+
+## Commands
+- `npm test`: all tests (Vitest)
+- `npm run typecheck`: TypeScript project build

@@ -1,0 +1,298 @@
+{
+ "parts": [
+  {
+   "id": "chassis-mpa-matrix-pro-2",
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "kind": "chassis",
+   "maker": "Masterpiece Arms",
+   "model": "Matrix Pro II",
+   "name": "MPA Matrix Pro II",
+   "links": [
+    {
+     "url": "https://xtremegunsandammo.com/shop/rifle-chassis-and-stocks-for-sale/mpa-chassis/mpa-matrix-pro-ii-chassis",
+     "source": "retailer"
+    }
+   ],
+   "version": 1,
+   "footprint": "Remington 700 short action",
+   "colour": "Midnight Bronze"
+  },
+  {
+   "id": "action-defiance-ruckus",
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "kind": "action",
+   "maker": "Defiance Machine",
+   "model": "Ruckus",
+   "name": "Defiance Ruckus",
+   "links": [
+    {
+     "url": "https://www.brownells.com/brands/defiance-machine",
+     "source": "retailer"
+    }
+   ],
+   "version": 1,
+   "footprint": "Remington 700",
+   "barrelMount": "fixed"
+  },
+  {
+   "id": "trigger-triggertech-diamond-mpa",
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "kind": "trigger",
+   "maker": "TriggerTech",
+   "model": "Diamond",
+   "name": "TriggerTech Diamond (MPA)",
+   "links": [
+    {
+     "url": "https://www.sportsmanswarehouse.com/shooting-gear-gun-supplies/gun-parts-magazines/rifle-parts/rifle-triggers/trigger-tech-diamond-remington-700-traditional-curved-single-stage-rifle-trigger/p/1797732",
+     "source": "retailer"
+    }
+   ],
+   "version": 1,
+   "stages": 1,
+   "notes": "Black Diamond, Remington 700 clone, single stage with safety"
+  },
+  {
+   "id": "barrel-proof-26-123140",
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "kind": "barrel",
+   "maker": "Proof Research",
+   "model": "Stainless, competition contour",
+   "name": "Proof Research 26\" 1:8",
+   "links": [
+    {
+     "url": "https://www.brownells.com/gun-parts/rifle-parts/rifle-barrels-parts/defiance-ruckus-shouldered-prefit-stainless-steel-barrels",
+     "source": "retailer"
+    }
+   ],
+   "version": 1,
+   "partNumber": "123140",
+   "calibre": "6.5 Creedmoor",
+   "lengthIn": 26,
+   "twistIn": 8,
+   "contour": "Competition",
+   "muzzleThread": "5/8x24",
+   "fits": "Defiance Ruckus",
+   "ratedLife": null,
+   "roundsBefore": null,
+   "muzzleDevice": "APA Gen 3 Little Bastard brake"
+  },
+  {
+   "id": "scope-vortex-razor-g3-636",
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "kind": "scope",
+   "maker": "Vortex",
+   "model": "Razor HD Gen III 6-36x56",
+   "name": "Vortex Razor HD Gen III 6-36",
+   "links": [
+    {
+     "url": "https://vortexoptics.com/razor-hd-gen-iii-6-36x56+reticle-VMR-5~MOA",
+     "source": "maker",
+     "note": "check the reticle variant"
+    }
+   ],
+   "version": 1,
+   "unit": "MOA",
+   "click": 0.25,
+   "magnification": "6-36x56",
+   "tubeMm": 34,
+   "mount": "Spuhr",
+   "sightHeightIn": null
+  },
+  {
+   "id": "chassis-xlr-element-mg",
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "kind": "chassis",
+   "maker": "XLR Industries",
+   "model": "Element Magnesium",
+   "name": "XLR Element Magnesium",
+   "links": [
+    {
+     "url": "https://xlrindustries.com/products/element_3-0_magnesium_chassis",
+     "source": "maker",
+     "note": "Element 3.0 page; confirm 3.0 or 4.0"
+    }
+   ],
+   "version": 1,
+   "material": "Magnesium",
+   "colour": "Camo",
+   "notes": "Folder; Smoke ultralight carbon buttstock with spacer; C6 buttstock; Element 3 & 4 forend brass weight kit, M-LOK brass weight set, C-6 main weight set"
+  },
+  {
+   "id": "action-terminus-zeus-qc",
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "kind": "action",
+   "maker": "Terminus Actions",
+   "model": "Zeus",
+   "name": "Terminus Zeus QC",
+   "links": [
+    {
+     "url": "https://www.altusshooting.com/products/terminus-zeus-action",
+     "source": "retailer"
+    }
+   ],
+   "version": 1,
+   "footprint": "Remington 700",
+   "barrelMount": "qc",
+   "lugs": 3,
+   "boltThrowDeg": 60,
+   "notes": "20 MOA rail"
+  },
+  {
+   "id": "trigger-triggertech-diamond-zeus",
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "kind": "trigger",
+   "maker": "TriggerTech",
+   "model": "Diamond",
+   "name": "TriggerTech Diamond (Zeus)",
+   "links": [
+    {
+     "url": "https://www.sportsmanswarehouse.com/shooting-gear-gun-supplies/gun-parts-magazines/rifle-parts/rifle-triggers/trigger-tech-diamond-remington-700-traditional-curved-single-stage-rifle-trigger/p/1797732",
+     "source": "retailer"
+    }
+   ],
+   "version": 1,
+   "stages": 1,
+   "notes": "Black Diamond, Remington 700 clone, single stage with safety",
+   "clonedFrom": "trigger-triggertech-diamond-mpa"
+  },
+  {
+   "id": "barrel-pbb-zeus-65cm-20",
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "kind": "barrel",
+   "maker": "Preferred Barrel Blanks",
+   "model": "Zeus QC prefit, carbon",
+   "name": "PBB carbon 20\" 1:8",
+   "links": [
+    {
+     "url": "https://preferredbarrelblanks.com/product/prefit-carbon-fiber-224-cal-zeus-qc-terminus-22-cm-saami",
+     "source": "retailer",
+     "note": "22 Creedmoor page; 6.5 page to find"
+    }
+   ],
+   "version": 1,
+   "calibre": "6.5 Creedmoor",
+   "lengthIn": 20,
+   "twistIn": 8,
+   "rifling": "5R",
+   "chamber": ".160\" freebore, .297\" neck",
+   "muzzleThread": "5/8x24 UNEF 2A",
+   "fits": "Terminus Zeus QC",
+   "ratedLife": null,
+   "roundsBefore": null,
+   "notes": "Carbon-fibre wrapped stainless, bead-blasted matte"
+  },
+  {
+   "id": "scope-zeiss-636",
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "kind": "scope",
+   "maker": "Zeiss",
+   "model": "6-36 (model to confirm, likely LRP S3 6-36x56)",
+   "name": "Zeiss 6-36",
+   "links": [
+    {
+     "url": "https://www.zeiss.com/photonics-and-optics/us/hunting/products/riflescopes/lrp-s3.html",
+     "source": "maker",
+     "note": "LRP S3 family page; confirm model"
+    }
+   ],
+   "version": 1,
+   "unit": null,
+   "click": null,
+   "magnification": "6-36",
+   "mount": "20 MOA rail",
+   "sightHeightIn": null,
+   "notes": "Needs taller rings to avoid suppressor heat mirage."
+  },
+  {
+   "id": "suppressor-cgs-hyperion",
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "kind": "suppressor",
+   "maker": "CGS Group",
+   "model": "Hyperion",
+   "name": "CGS Hyperion",
+   "links": [
+    {
+     "url": "https://www.silencershop.com/cgs-hyperion.html",
+     "source": "retailer"
+    }
+   ],
+   "version": 1,
+   "thread": "5/8x24",
+   "mount": "direct thread"
+  }
+ ],
+ "bases": [
+  {
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "id": "base-mpa",
+   "name": "MPA",
+   "chassisId": "chassis-mpa-matrix-pro-2",
+   "actionId": "action-defiance-ruckus",
+   "triggerId": "trigger-triggertech-diamond-mpa"
+  },
+  {
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "id": "base-zeus",
+   "name": "Zeus",
+   "chassisId": "chassis-xlr-element-mg",
+   "actionId": "action-terminus-zeus-qc",
+   "triggerId": "trigger-triggertech-diamond-zeus"
+  }
+ ],
+ "rifles": [
+  {
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "id": "rifle-mpa-bronze",
+   "name": "MPA Bronze",
+   "baseId": "base-mpa",
+   "barrelId": "barrel-proof-26-123140",
+   "scopeId": "scope-vortex-razor-g3-636",
+   "zero": {
+    "distanceYd": 100,
+    "suppressorId": "suppressor-cgs-hyperion"
+   }
+  },
+  {
+   "ownerId": "owner",
+   "createdAt": "2026-12-20T00:00:00Z",
+   "updatedAt": "2026-12-20T00:00:00Z",
+   "id": "rifle-zeus-65-20",
+   "name": "Zeus 6.5 CM 20\"",
+   "baseId": "base-zeus",
+   "barrelId": "barrel-pbb-zeus-65cm-20",
+   "scopeId": "scope-zeiss-636",
+   "zero": {
+    "distanceYd": 100,
+    "suppressorId": "suppressor-cgs-hyperion"
+   }
+  }
+ ]
+}

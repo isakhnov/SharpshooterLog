@@ -1,0 +1,28 @@
+# Phase 1: the prototype on the phone
+
+**Done when** a real range session (screenshots, the Xero CSV, elevation dials, holds and labels) is
+captured offline on the phone, on a rifle assembled from the library, and gives the same analysis and
+trued dope as the prototype once synced.
+
+## Steps
+
+- [x] Analysis engine ported from the prototype, pinned to its numbers for 2026-12-05 and 2026-12-13
+- [x] Elevation-only dope trued per group, with ± and wind holds kept apart
+- [x] Component library types, rifle assembly checks, seed library of the two current rifles
+- [x] Database schema with owner rules (checked in an in-memory Postgres)
+- [ ] Supabase project: apply the schema, storage bucket for raw files, sign-in
+- [ ] Server function: read a screenshot with Claude once and store the read
+- [ ] Server function: run the engine on a session and store results and group dope
+- [ ] Web app shell (Vite + React): library screens (rifles, parts with edit and clone, loads)
+- [ ] Session capture: new session, group cards, screenshot/camera/by hand, labels, dial and hold, shot counts
+- [ ] Offline store and sync queue (IndexedDB, upload when online, idempotent by client id)
+- [ ] Android wrapper (Capacitor): share-in target for the Xero CSV and screenshots, camera
+- [ ] Session report and group screens after sync
+- [ ] Gate: one real session captured offline and matched against the prototype
+
+## Open questions
+- Zeiss model on the Zeus (LRP S3 6-36x56?) and its unit and click value.
+- Rated life and rounds already fired for both barrels.
+- Sight height for each rifle.
+- Maker product pages for parts linked to a retailer.
+- Hosting account and Claude API key.
