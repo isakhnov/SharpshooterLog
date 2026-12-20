@@ -10,19 +10,19 @@ trued dope as the prototype once synced.
 - [x] Elevation-only dope trued per group, with ± and wind holds kept apart
 - [x] Component library types, rifle assembly checks, seed library of the two current rifles
 - [x] Database schema with owner rules (checked in an in-memory Postgres)
-- [ ] Supabase project: apply the schema, storage bucket for raw files, sign-in
-- [ ] Server function: read a screenshot with Claude once and store the read
-- [ ] Server function: run the engine on a session and store results and group dope
+- [ ] Storage and sync in your Google Drive (see `backend.md`); Postgres schema kept as the way out
+- [ ] Reader function: read a screenshot with Claude once; the read is stored as an input
 - [x] Web app shell (Vite + React): library screens (rifles, bases, parts with edit and clone, loads)
 - [x] Session capture: new session, group cards, screenshots and Xero CSV (file picker or drop), typed panel values, labels, dial and hold, shot counts, placeholders
 - [ ] Session capture: camera, and reading screenshots once the server function exists
 - [x] Offline store (IndexedDB) and outbox, keyed by record so a resend never duplicates
-- [ ] Upload the outbox when online, once sign-in and the server exist
-- [ ] Android wrapper (Capacitor): share-in target for the Xero CSV and screenshots, camera
+- [ ] Send the outbox to Drive when online, receive other devices' changes
+- [x] Android app (Capacitor): share-in for the Xero CSV and screenshots, APK built by CI
+- [ ] Google Play: upload key, store listing, internal testing track
 - [x] Session report, group, dope and rifle screens (engine runs on the device in a worker for now)
 - [x] Loads per group: velocity, ladder and expected size per load; zero records its load, with zero history
 - [x] Change-load guide: ballistic solver (G1/G7, checked against js-ballistics), stored dope cards per load, records-based truing, 1 MOA goal
-- [ ] Same screens reading the server's stored results after sync
+- [ ] Same screens on a second device after sync
 - [ ] Gate: one real session captured offline and matched against the prototype
 
 ## Open questions
@@ -31,4 +31,4 @@ trued dope as the prototype once synced.
 - Sight height for each rifle (the dope cards need it).
 - Which load each rifle's current zero was made with.
 - Maker product pages for parts linked to a retailer.
-- Hosting account and Claude API key.
+- Google Cloud project for the sign-in client; host for the reader function and the Claude API key.
