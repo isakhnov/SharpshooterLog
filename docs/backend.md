@@ -1,6 +1,7 @@
 # Backend design: your Google Drive as the store
 
-Status: proposal, 2026-12-20. Nothing here is built yet.
+Status: sync built 2026-12-20 (`apps/web/src/sync/`); waiting on the Google Cloud setup in `drive-setup.md`.
+Snapshots and the screenshot reader are not built yet.
 
 ## What the backend has to do
 
@@ -55,7 +56,7 @@ still in preview, so I would not start there.
 SharpshooterLog/
   README.txt                        what this folder is; do not edit the files by hand
   raw/<sha256>.png|.jpg|.csv        screenshots and Xero exports, exactly as captured, never changed
-  log/<device>/<time>-<n>.jsonl     changes, append-only: one file per sync, never edited
+  log/<time>__<device>__<n>.jsonl   changes, append-only: one file per sync, never edited
   snapshot/<device>-<time>.json.gz  every record at a point in time, to start a new device quickly
 ```
 

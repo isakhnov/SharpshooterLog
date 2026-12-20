@@ -14,7 +14,19 @@ export function AppUpdate() {
     setSt(await checkForUpdate(force));
     setBusy(false);
   };
-  useEffect(() => void run(false), []);
+  useEffect(() => void (NATIVE ? run(false) : undefined), []);
+  if (!NATIVE)
+    return (
+      <Card>
+        <strong>SharpshooterLog {import.meta.env.VITE_APP_VERSION ? `v${import.meta.env.VITE_APP_VERSION}` : '(local build)'}</strong>
+        <div className="small muted">
+          The web version updates itself.{' '}
+          <a href={RELEASES_PAGE} target="_blank" rel="noopener">
+            Android app
+          </a>
+        </div>
+      </Card>
+    );
   if (!st) return null;
   const u = st.update;
   return (

@@ -10,13 +10,16 @@ trued dope as the prototype once synced.
 - [x] Elevation-only dope trued per group, with ± and wind holds kept apart
 - [x] Component library types, rifle assembly checks, seed library of the two current rifles
 - [x] Database schema with owner rules (checked in an in-memory Postgres)
-- [ ] Storage and sync in your Google Drive (see `backend.md`); Postgres schema kept as the way out
+- [x] Sync through your Google Drive: sign-in (Android and web), change log, raw files, later-change-wins (see `backend.md`)
+- [ ] Google Cloud project and OAuth clients (`drive-setup.md`), then the client id into `src/config.ts`
+- [ ] Web version on GitHub Pages for Mac and Windows (workflow ready; Pages to be switched on)
+- [ ] Snapshots, so a new device doesn't replay every change file
 - [ ] Reader function: read a screenshot with Claude once; the read is stored as an input
 - [x] Web app shell (Vite + React): library screens (rifles, bases, parts with edit and clone, loads)
 - [x] Session capture: new session, group cards, screenshots and Xero CSV (file picker or drop), typed panel values, labels, dial and hold, shot counts, placeholders
 - [ ] Session capture: camera, and reading screenshots once the server function exists
 - [x] Offline store (IndexedDB) and outbox, keyed by record so a resend never duplicates
-- [ ] Send the outbox to Drive when online, receive other devices' changes
+- [x] Send the outbox to Drive when online, receive other devices' changes
 - [x] Android app (Capacitor): share-in for the Xero CSV and screenshots, APK built by CI
 - [ ] Google Play: upload key, store listing, internal testing track
 - [x] Session report, group, dope and rifle screens (engine runs on the device in a worker for now)

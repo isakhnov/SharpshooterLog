@@ -10,6 +10,8 @@ const config: CapacitorConfig = {
   plugins: {
     // Shared files are copied into the store at once, so the plugin may tidy its cache copies.
     CapacitorShareTarget: { cleanupSharedFiles: true },
+    // Google sign-in only, for Drive sync; the other providers' SDKs stay out of the app.
+    SocialLogin: { providers: { google: true, facebook: false, apple: false, twitter: false }, logLevel: 1 },
   },
 };
 

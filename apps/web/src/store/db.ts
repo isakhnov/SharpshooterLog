@@ -159,6 +159,7 @@ export async function remove(store: RecordStore, id: string): Promise<void> {
   await init();
   await B.del(store, id);
   if (store === 'sessions') await B.del('derived', id);
+  await B.write([{ store: 'outbox', value: { id: `${store}:${id}`, store, refId: id, at: now(), attempts: 0, del: true } satisfies OutboxItem }]);
   changed();
 }
 
@@ -174,7 +175,8 @@ export async function addFile(file: File | Blob, name?: string): Promise<StoredF
   const have = await B.fileBySha(hash);
   if (have) return have;
   const f: StoredFile = {
-    id: newId('file'),
+    // Named by its content, so the same screenshot added on two devices is one file everywhere.
+    id: fileIdOf(hash),
     ownerId: OWNER,
     name: name ?? (file instanceof File ? file.name : 'file'),
     type: file.type,
@@ -191,7 +193,17 @@ export async function addFile(file: File | Blob, name?: string): Promise<StoredF
   return f;
 }
 
-export const getFile = async (id: string) => (await init(), B.get('files', id));
+export const fileIdOf = (sha: string) => `file-${sha.slice(0, 32)}`;
+
+export const getFile = async (id: string) => {
+  await init();
+  return (await B.get('files', id)) ?? (await fileAlias(id));
+};
+// A file another device added under an older id, when this device has the same bytes under its own id.
+async function fileAlias(id: string): Promise<StoredFile | undefined> {
+  const alias = ((await B.get('meta', 'sync.fileAlias')) ?? {}) as Record<string, string>;
+  return alias[id] ? B.get('files', alias[id]) : undefined;
+}
 export const getDerived = async (sessionId: string) => (await init(), B.get('derived', sessionId));
 export const allDerived = async () => (await init(), B.getAll('derived'));
 export const outbox = async () => (await init(), B.getAll('outbox'));
@@ -200,6 +212,40 @@ export async function putDerived(v: SessionDerived): Promise<void> {
   await B.write([{ store: 'derived', value: v }]);
   changed();
 }
+
+/**
+ * What sync uses: writes that come from another device, so they are not queued to be sent back.
+ * Each returns whether anything changed on this device.
+ */
+export const syncStore = {
+  outbox: () => outbox(),
+  get: async (store: RecordStore, id: string) => (await init(), B.get(store, id) as Promise<{ id: string; updatedAt?: string } | undefined>),
+  getFile: (id: string) => getFile(id),
+  fileBySha: async (sha: string) => (await init(), B.fileBySha(sha)),
+  meta: async <T,>(key: string): Promise<T | undefined> => (await init(), B.get('meta', key) as Promise<T | undefined>),
+  setMeta: async (key: string, value: unknown) => B.write([{ store: 'meta', value, key }]),
+  /** Drop sent items, unless the record changed again while sending (then it goes next time). */
+  sent: async (items: OutboxItem[]) => {
+    const live = new Map((await B.getAll('outbox')).map((o) => [o.id, o]));
+    for (const i of items) if (live.get(i.id)?.at === i.at) await B.del('outbox', i.id);
+    changed();
+  },
+  applyPut: async (store: RecordStore, value: { id: string }) => {
+    await B.write([{ store, value }]);
+  },
+  applyDel: async (store: RecordStore, id: string) => {
+    await B.del(store, id);
+    if (store === 'sessions') await B.del('derived', id);
+  },
+  applyFile: async (f: StoredFile) => {
+    const have = await B.fileBySha(f.sha256);
+    if (have && have.id !== f.id) {
+      const alias = ((await B.get('meta', 'sync.fileAlias')) ?? {}) as Record<string, string>;
+      await B.write([{ store: 'meta', key: 'sync.fileAlias', value: { ...alias, [f.id]: have.id } }]);
+    } else if (!have) await B.write([{ store: 'files', value: f }]);
+  },
+  done: () => changed(),
+};
 
 /** Wipe the device copy and seed again. Only for the "start over" button. */
 export async function resetAll(): Promise<void> {

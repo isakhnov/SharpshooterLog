@@ -92,6 +92,8 @@ export interface OutboxItem {
   refId: string;
   at: string;
   attempts: number;
+  /** The record was removed: other devices remove it too. */
+  del?: boolean;
 }
 
 /**

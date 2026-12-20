@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { DEMO } from '../mode';
 import { all, getFile, outbox } from '../store/db';
 import { AppUpdate } from '../ui/AppUpdate';
-import { Card, Empty, Header, useLive } from '../ui/kit';
+import { SyncCard } from '../ui/SyncCard';
+import { Card, Header, useLive } from '../ui/kit';
 
 const WHAT: Record<string, string> = {
   sessions: 'Session',
@@ -53,32 +54,17 @@ export function Sync() {
         <h2>App</h2>
         <AppUpdate />
         <h2>Sync</h2>
-        <Card tone="warn">
-          <p className="small" style={{ margin: 0 }}>
-            {DEMO
-              ? 'Try-out: nothing is stored or sent. In the app, every change you make waits here until there is signal, then goes to the server.'
-              : 'Not connected to a server yet. Sign-in and the server are the next step of Phase 1; until then everything stays on this device, and the items below will be sent once it exists.'}
-          </p>
-        </Card>
-        <Card>
-          <div className="between">
-            <strong>{items.length} waiting</strong>
-            <button className="btn small" disabled>
-              Sync now
-            </button>
-          </div>
-          <p className="small muted" style={{ marginBottom: 0 }}>
-            {Object.entries(counts)
-              .map(([k, n]) => `${n} ${(WHAT[k] ?? k).toLowerCase()}${n > 1 ? 's' : ''}`)
-              .join(' · ') || 'Nothing to send.'}
-          </p>
-        </Card>
-        {!items.length && <Empty>Nothing waiting.</Empty>}
+        <SyncCard waiting={items.length} />
+        <p className="small muted" style={{ margin: '4px 2px 8px' }}>
+          {Object.entries(counts)
+            .map(([k, n]) => `${n} ${(WHAT[k] ?? k).toLowerCase()}${n > 1 ? 's' : ''}`)
+            .join(' · ') || 'Nothing waiting to send.'}
+        </p>
         {items.slice(0, 50).map((i) => (
           <Card key={i.id}>
             <div className="between small">
               <span>
-                <span className="muted">{WHAT[i.store] ?? i.store}</span> {i.name}
+                <span className="muted">{WHAT[i.store] ?? i.store}{i.del ? ' removed' : ''}</span> {i.name}
               </span>
               <span className="muted">{new Date(i.at).toLocaleString()}</span>
             </div>
