@@ -48,7 +48,7 @@ Open the [latest release](https://github.com/isakhnov/SharpshooterLog/releases/l
 Settings tab shows "Update available" when a newer release is out: Download, then open the file to install it over
 the old one. Your log stays.
 
-Releases: push a tag `vX.Y` or `vX.Y.Z` (or make a release with a new tag in GitHub) and
-`.github/workflows/android.yml` builds the signed APK and attaches it to the release. Every APK is signed with one key, kept only as the `ANDROID_KEYSTORE_BASE64` repository secret
+Releases: raise `"version"` in `apps/web/package.json` and push to main (or push a tag `vX.Y[.Z]`);
+`.github/workflows/android.yml` builds the signed APK, creates the release and attaches it. Every APK is signed with one key, kept only as the `ANDROID_KEYSTORE_BASE64` repository secret
 (store and key password `android`, alias `sharpshooterlog`). Keep a copy of the keystore file somewhere safe:
 without it, a new key means uninstalling the app (and losing what's on the phone) to install the next one.

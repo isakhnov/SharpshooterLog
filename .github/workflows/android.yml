@@ -1,6 +1,6 @@
-# Builds the Android app on every push. Pushing a tag vX.Y or vX.Y.Z (or making a release with a new tag
-# like that in GitHub, which pushes the tag) builds the signed APK and attaches it to the release, creating the release if needed; the app's
-# Settings screen offers it as an update.
+# Builds the Android app on every push. To release, raise "version" in apps/web/package.json and push to
+# main (or push a tag vX.Y[.Z]): the run builds the signed APK, creates release vX.Y.Z and attaches it.
+# The app's Settings screen offers it as an update.
 #
 # One-time setup: repository Settings → Secrets and variables → Actions → New repository secret
 #   ANDROID_KEYSTORE_BASE64 = base64 of sharpshooterlog.keystore (store and key password: android)
@@ -45,14 +45,18 @@ jobs:
 
       - name: Version name
         env:
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          PUSHED_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
+          # A release is a pushed tag vX.Y[.Z], or a push to main whose apps/web/package.json version has no
+          # release yet (bump the version to release). Anything else is a -dev build of the last release.
+          V=$(node -p "require('./apps/web/package.json').version")
+          TAG="$PUSHED_TAG"
+          if [ -z "$TAG" ] && [ "${{ github.ref_name }}" = main ] && ! git rev-parse -q --verify "refs/tags/v$V" >/dev/null; then TAG="v$V"; fi
           if [ -n "$TAG" ]; then
-            echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
             if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then echo "::error::Release tag '$TAG' is not vX.Y or vX.Y.Z"; exit 1; fi
+            echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
             V="${TAG#v}"
           else
-            # Between releases: the last release plus -dev.N, which the app counts as older than the next release.
             LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || echo v0.0.0)
             V="${LAST#v}-dev.${{ github.run_number }}"
           fi
@@ -93,7 +97,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --verify-tag --title "SharpshooterLog $VERSION_NAME" --generate-notes
+          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --title "SharpshooterLog $VERSION_NAME" --generate-notes
           gh release upload "$RELEASE_TAG" "sharpshooterlog-$VERSION_NAME.apk" --clobber
 
       # Google Play takes a bundle rather than an APK; built from the same key, ready when the listing exists.
