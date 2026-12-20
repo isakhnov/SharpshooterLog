@@ -28,7 +28,12 @@ npm test
 npm run typecheck
 npm run dev      # the app at http://localhost:5173
 npm run build    # static files in apps/web/dist
+npm run build:demo -w @sharpshooterlog/web   # try-out: one HTML file in apps/web/dist-demo
 ```
+
+The try-out build keeps everything in memory (nothing saved; reloading starts over), starts with the
+library and the two example sessions, and switches screens inside the page. It runs as a private
+artifact: [SharpshooterLog try-out](https://claude.ai/artifact/JFPVK3xSKFVdEgXcyWnoey).
 
 On first run the app seeds the parts library and five factory loads. "Load the two example sessions"
 on the Sessions screen adds 2026-12-05 and 2026-12-13, which give the same numbers as the prototype.

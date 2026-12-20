@@ -2,7 +2,7 @@ import { PART_KINDS, clonePart, type Part, type PartKind, type ProductLink } fro
 import { roundCounts } from '../lib/rounds';
 import { OWNER, all, allDerived, get, newId, now, put } from '../store/db';
 import type { Ammo } from '../store/types';
-import { Card, Header, NumIn, Select, TextIn, go, useLive } from '../ui/kit';
+import { Card, ConfirmButton, Header, NumIn, Select, TextIn, go, useLive } from '../ui/kit';
 
 type FieldSpec = [key: string, label: string, type: 'text' | 'number' | { options: string[] }];
 
@@ -263,9 +263,9 @@ export function PartScreen({ id }: { id: string }) {
             ))}
           </Card>
         )}
-        <button className="btn ghost small" onClick={() => confirm('Retire this part? It stays on rifles and sessions that used it.') && save('retired', true).then(() => go('parts/' + p.kind))}>
-          Retire
-        </button>
+        <div>
+          <ConfirmButton label="Retire" ask="Retire this part? It stays on rifles and sessions that used it." onConfirm={() => save('retired', true).then(() => go('parts/' + p.kind))} />
+        </div>
       </main>
     </>
   );

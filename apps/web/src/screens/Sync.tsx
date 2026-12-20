@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DEMO } from '../mode';
 import { all, getFile, outbox } from '../store/db';
 import { Card, Empty, Header, useLive } from '../ui/kit';
 
@@ -46,12 +47,13 @@ export function Sync() {
   const counts = items.reduce<Record<string, number>>((m, i) => ((m[i.store] = (m[i.store] ?? 0) + 1), m), {});
   return (
     <>
-      <Header title="Sync" sub={online ? 'Online' : 'Offline: everything is kept on this device'} />
+      <Header title="Sync" sub={DEMO ? 'Try-out' : online ? 'Online' : 'Offline: everything is kept on this device'} />
       <main>
         <Card tone="warn">
           <p className="small" style={{ margin: 0 }}>
-            Not connected to a server yet. Sign-in and the server are the next step of Phase 1; until then everything stays on this
-            device, and the items below will be sent once it exists.
+            {DEMO
+              ? 'Try-out: nothing is stored or sent. In the app, every change you make waits here until there is signal, then goes to the server.'
+              : 'Not connected to a server yet. Sign-in and the server are the next step of Phase 1; until then everything stays on this device, and the items below will be sent once it exists.'}
           </p>
         </Card>
         <Card>

@@ -495,3 +495,15 @@ details > summary {
   padding: 10px 12px;
   text-align: left;
 }
+.tryout {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(46px + env(safe-area-inset-bottom));
+  z-index: 6;
+  text-align: center;
+  font-size: 12px;
+  padding: 3px 8px;
+  background: var(--night);
+  color: #d9d4cc;
+}

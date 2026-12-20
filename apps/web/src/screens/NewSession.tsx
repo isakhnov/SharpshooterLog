@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { checkRifle, suppressorDiffersFromZero, type Barrel, type Conditions, type Library, type Part } from '@sharpshooterlog/model';
+import { DEMO } from '../mode';
 import { OWNER, all, newId, now, put } from '../store/db';
 import type { LocalSession } from '../store/types';
 import { Card, Header, NumIn, Select, go, useLive } from '../ui/kit';
@@ -141,9 +142,13 @@ export function NewSession() {
         <Card>
           <div className="between">
             <strong>Conditions</strong>
-            <button className="btn small" onClick={locate}>
-              Use phone location
-            </button>
+            {DEMO ? (
+              <span className="small muted">Phone location comes with the app</span>
+            ) : (
+              <button className="btn small" onClick={locate}>
+                Use phone location
+              </button>
+            )}
           </div>
           {locMsg && <p className="small muted">{locMsg}</p>}
           {cond.lat != null && (

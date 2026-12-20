@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { DEMO } from './mode';
 import { outbox } from './store/db';
 import { useLive, useRoute } from './ui/kit';
 import { Dope } from './screens/Dope';
@@ -61,6 +62,7 @@ export function App() {
   return (
     <>
       {screen(r)}
+      {DEMO && <div className="tryout">Try-out · nothing is saved · reloading starts over</div>}
       <nav className="tabs">
         {TABS.map(([path, label]) => (
           <a key={path} href={'#/' + path} className={tab === path ? 'on' : ''}>

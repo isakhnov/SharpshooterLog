@@ -1,7 +1,7 @@
 import { checkRifle, type Action, type Barrel, type Library, type Part, type PartKind, type Rifle, type RifleBase } from '@sharpshooterlog/model';
 import { roundCounts } from '../lib/rounds';
 import { OWNER, all, allDerived, get, newId, now, put } from '../store/db';
-import { Card, Header, NumIn, Select, TextIn, go, useLive } from '../ui/kit';
+import { Card, ConfirmButton, Header, NumIn, Select, TextIn, go, useLive } from '../ui/kit';
 
 function useLib() {
   return useLive(async () => {
@@ -210,9 +210,7 @@ export function RifleScreen({ id }: { id: string }) {
           >
             Clone as a new rifle
           </button>
-          <button className="btn ghost small" onClick={() => confirm('Retire this rifle? Its sessions and dope are kept.') && save({ retired: true }).then(() => go('rifles'))}>
-            Retire
-          </button>
+          <ConfirmButton label="Retire" ask="Retire this rifle? Its sessions and dope are kept." onConfirm={() => save({ retired: true }).then(() => go('rifles'))} />
         </div>
       </main>
     </>

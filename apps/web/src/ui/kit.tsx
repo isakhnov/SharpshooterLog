@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { DEMO } from '../mode';
 import { onChange } from '../store/db';
 
 /** Read from the store, and read again whenever the store changes. */
@@ -19,21 +20,67 @@ export function useLive<T>(read: () => Promise<T>, deps: unknown[] = []): T | un
 }
 
 // Hash routes keep the app a set of static files, so the same build runs in a browser, on desktop
-// and inside the Android wrapper.
+// and inside the Android wrapper. The try-out page can't use the address, so it routes in memory.
+let memRoute = '';
+const routeListeners = new Set<() => void>();
+const current = () => (DEMO ? memRoute : location.hash.replace(/^#\/?/, ''));
+
+export function go(path: string) {
+  if (!DEMO) return void (location.hash = '#/' + path);
+  memRoute = path;
+  window.scrollTo(0, 0);
+  routeListeners.forEach((f) => f());
+}
+
+if (DEMO && typeof document !== 'undefined')
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element | null)?.closest?.('a[href^="#/"]');
+    if (!a) return;
+    e.preventDefault();
+    go(a.getAttribute('href')!.slice(2));
+  });
+
 export function useRoute(): string[] {
-  const [h, setH] = useState(location.hash);
+  const [h, setH] = useState(current());
   useEffect(() => {
     const f = () => {
-      setH(location.hash);
-      window.scrollTo(0, 0);
+      setH(current());
+      if (!DEMO) window.scrollTo(0, 0);
     };
+    if (DEMO) {
+      routeListeners.add(f);
+      return () => void routeListeners.delete(f);
+    }
     addEventListener('hashchange', f);
     return () => removeEventListener('hashchange', f);
   }, []);
-  return h.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  return h.split('/').filter(Boolean).map(decodeURIComponent);
 }
 
-export const go = (path: string) => (location.hash = '#/' + path);
+/** A button that asks for a second tap instead of a dialog (the try-out page can't show dialogs). */
+export function ConfirmButton({ label, ask, onConfirm, className = 'btn ghost small' }: { label: string; ask: string; onConfirm: () => void; className?: string }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 5000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  return armed ? (
+    <span className="row wrap small" style={{ alignItems: 'center' }}>
+      <span className="warn-text">{ask}</span>
+      <button className="btn small primary" onClick={(e) => (e.stopPropagation(), setArmed(false), onConfirm())}>
+        {label}
+      </button>
+      <button className="btn small" onClick={(e) => (e.stopPropagation(), setArmed(false))}>
+        Keep
+      </button>
+    </span>
+  ) : (
+    <button className={className} onClick={(e) => (e.stopPropagation(), setArmed(true))}>
+      {label}
+    </button>
+  );
+}
 
 export const f2 = (x: number | null | undefined, d = 2) => (x == null || !Number.isFinite(x) ? '–' : x.toFixed(d));
 

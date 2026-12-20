@@ -3,20 +3,45 @@ import type { Scope } from '@sharpshooterlog/model';
 import { allDerived, get, getDerived, putDerived } from '../store/db';
 import type { LocalSession } from '../store/types';
 import { inputKey, priorDialFor, summarise, toInput } from './input';
+import AnalysisWorker from './worker?worker&inline';
 
 let worker: Worker | null = null;
 const cache = new Map<string, SessionResult>();
 let seq = 0;
 const waiting = new Map<number, { res: (r: SessionResult) => void; rej: (e: Error) => void }>();
 
-function run(input: SessionInput): Promise<SessionResult> {
+let noWorker = false;
+
+/** Run the engine in a worker; if a worker can't start here, run it on the page instead. */
+async function run(input: SessionInput): Promise<SessionResult> {
+  if (noWorker) return (await import('@sharpshooterlog/engine')).analyseSession(input);
+  try {
+    return await runInWorker(input);
+  } catch (e) {
+    if (!(e instanceof WorkerFailed)) throw e;
+    noWorker = true;
+    return (await import('@sharpshooterlog/engine')).analyseSession(input);
+  }
+}
+
+class WorkerFailed extends Error {}
+
+function runInWorker(input: SessionInput): Promise<SessionResult> {
   if (!worker) {
-    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    // Inlined as a blob, so the try-out page needs no second file.
+    worker = new AnalysisWorker();
     worker.onmessage = (e) => {
       const w = waiting.get(e.data.id);
       waiting.delete(e.data.id);
       if (e.data.error) w?.rej(new Error(e.data.error));
       else w?.res(e.data.result);
+    };
+    worker.onerror = (e) => {
+      e.preventDefault?.();
+      worker?.terminate();
+      worker = null;
+      for (const w of waiting.values()) w.rej(new WorkerFailed('worker did not start'));
+      waiting.clear();
     };
   }
   const id = ++seq;

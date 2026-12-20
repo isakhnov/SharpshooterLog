@@ -6,7 +6,7 @@ import { addFile, all, newId, remove } from '../store/db';
 import type { LocalGroup, LocalSession } from '../store/types';
 import { DialLine, TypedRead, eSource } from '../ui/dial';
 import { Thumb } from '../ui/files';
-import { Card, Header, NumIn, Select, TextIn, Tile, f2, go, hhmm, up, useLive } from '../ui/kit';
+import { Card, ConfirmButton, Header, NumIn, Select, TextIn, Tile, f2, go, hhmm, up, useLive } from '../ui/kit';
 
 const span = (a?: string, b?: string) => {
   const x = (a ?? '').slice(0, 5);
@@ -248,12 +248,11 @@ export function Session({ id }: { id: string }) {
                         <button className="btn small" onClick={() => setTyping(cap.id)}>
                           Type values
                         </button>
-                        <button
-                          className="btn ghost small"
-                          onClick={() => confirm('Remove this screenshot from the session?') && saveSession(sess, (c) => (c.groups = c.groups.filter((g) => g.id !== cap.id)))}
-                        >
-                          Remove
-                        </button>
+                        <ConfirmButton
+                          label="Remove"
+                          ask="Remove this screenshot from the session?"
+                          onConfirm={() => saveSession(sess, (c) => (c.groups = c.groups.filter((g) => g.id !== cap.id)))}
+                        />
                       </div>
                     )}
                   </div>
@@ -379,17 +378,16 @@ export function Session({ id }: { id: string }) {
               {R && R.assignment.extra.length > 0 && ` · ${R.assignment.extra.length} stray reading(s) counted`}
               {R && ` · engine ${R.engineVersion}`}
             </p>
-            <button
-              className="btn ghost small"
-              style={{ alignSelf: 'flex-start' }}
-              onClick={async () => {
-                if (!confirm('Delete this session from the device? Its files stay stored.')) return;
-                await remove('sessions', sess.id);
-                go('');
-              }}
-            >
-              Delete session
-            </button>
+            <div>
+              <ConfirmButton
+                label="Delete session"
+                ask="Delete this session? Its files stay stored."
+                onConfirm={async () => {
+                  await remove('sessions', sess.id);
+                  go('');
+                }}
+              />
+            </div>
           </div>
         </Card>
       </main>
