@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { checkRifle, loadDiffersFromZero, suppressorDiffersFromZero, zeroAt, type Barrel, type Conditions, type Library, type Part } from '@sharpshooterlog/model';
+import { addFiles } from '../lib/capture';
+import { clearShared, sharedFiles } from '../lib/native';
 import { DEMO } from '../mode';
 import { OWNER, all, newId, now, put } from '../store/db';
 import type { LocalSession } from '../store/types';
@@ -10,7 +12,7 @@ const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-export function NewSession() {
+export function NewSession({ withShared = false }: { withShared?: boolean }) {
   const lib = useLive(async () => {
     const [parts, bases, rifles, ammo, sessions] = await Promise.all([all('parts'), all('bases'), all('rifles'), all('ammo'), all('sessions')]);
     return { parts, bases, rifles: rifles.filter((r) => !r.retired), ammo, sessions };
@@ -88,6 +90,10 @@ export function NewSession() {
       blanks: [],
     };
     await put('sessions', s);
+    if (withShared && sharedFiles().length) {
+      await addFiles(s, sharedFiles());
+      clearShared();
+    }
     go('session/' + s.id);
   };
 

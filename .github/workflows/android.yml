@@ -1,0 +1,52 @@
+name: android
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 0.1.${{ github.run_number }}
+      HAS_UPLOAD_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm run build -w @sharpshooterlog/web
+      - run: npx cap sync android
+        working-directory: apps/web
+      - name: Debug APK (install by hand on the phone)
+        run: ./gradlew --no-daemon assembleDebug
+        working-directory: apps/web/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SharpshooterLog-${{ env.VERSION_NAME }}-debug-apk
+          path: apps/web/android/app/build/outputs/apk/debug/*.apk
+      # Google Play needs a signed bundle. It is built only once the upload key is saved as repository secrets.
+      - name: Signed bundle for Google Play
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        if: env.HAS_UPLOAD_KEY == 'true'
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks" ./gradlew --no-daemon bundleRelease
+        working-directory: apps/web/android
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_UPLOAD_KEY == 'true'
+        with:
+          name: SharpshooterLog-${{ env.VERSION_NAME }}-play-bundle
+          path: apps/web/android/app/build/outputs/bundle/release/*.aab

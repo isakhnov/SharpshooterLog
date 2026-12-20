@@ -10,6 +10,7 @@ import { NewSession } from './screens/NewSession';
 import { AmmoScreen, PartScreen, Parts } from './screens/Parts';
 import { BaseScreen, RifleScreen, Rifles } from './screens/Rifles';
 import { Session } from './screens/Session';
+import { ShareIn } from './screens/ShareIn';
 import { Sync } from './screens/Sync';
 
 const TABS: [string, string][] = [
@@ -23,7 +24,7 @@ const TABS: [string, string][] = [
 function screen(r: string[]) {
   switch (r[0]) {
     case 'new':
-      return <NewSession />;
+      return <NewSession withShared={r[1] === 'shared'} />;
     case 'session':
       return r[2] === 'group' ? <Group sessionId={r[1]} groupId={r[3]} /> : <Session id={r[1]} />;
     case 'dope':
@@ -44,6 +45,8 @@ function screen(r: string[]) {
       return <AmmoScreen id={r[1]} />;
     case 'sync':
       return <Sync />;
+    case 'share':
+      return <ShareIn />;
     default:
       return <Home />;
   }
