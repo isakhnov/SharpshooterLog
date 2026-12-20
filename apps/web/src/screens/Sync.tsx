@@ -1,0 +1,66 @@
+import { useEffect, useState } from 'react';
+import { outbox } from '../store/db';
+import { Card, Empty, Header, useLive } from '../ui/kit';
+
+const WHAT: Record<string, string> = {
+  sessions: 'Session',
+  files: 'File',
+  parts: 'Part',
+  bases: 'Rifle base',
+  rifles: 'Rifle',
+  ammo: 'Load',
+};
+
+/** What is waiting to go to the server. Each item is keyed by its record, so sending twice is harmless. */
+export function Sync() {
+  const items = useLive(() => outbox().then((o) => o.sort((a, b) => (a.at < b.at ? 1 : -1))));
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const f = () => setOnline(navigator.onLine);
+    addEventListener('online', f);
+    addEventListener('offline', f);
+    return () => {
+      removeEventListener('online', f);
+      removeEventListener('offline', f);
+    };
+  }, []);
+  if (!items) return null;
+  const counts = items.reduce<Record<string, number>>((m, i) => ((m[i.store] = (m[i.store] ?? 0) + 1), m), {});
+  return (
+    <>
+      <Header title="Sync" sub={online ? 'Online' : 'Offline: everything is kept on this device'} />
+      <main>
+        <Card tone="warn">
+          <p className="small" style={{ margin: 0 }}>
+            Not connected to a server yet. Sign-in and the server are the next step of Phase 1; until then everything stays on this
+            device, and the items below will be sent once it exists.
+          </p>
+        </Card>
+        <Card>
+          <div className="between">
+            <strong>{items.length} waiting</strong>
+            <button className="btn small" disabled>
+              Sync now
+            </button>
+          </div>
+          <p className="small muted" style={{ marginBottom: 0 }}>
+            {Object.entries(counts)
+              .map(([k, n]) => `${n} ${(WHAT[k] ?? k).toLowerCase()}${n > 1 ? 's' : ''}`)
+              .join(' · ') || 'Nothing to send.'}
+          </p>
+        </Card>
+        {!items.length && <Empty>Nothing waiting.</Empty>}
+        {items.slice(0, 50).map((i) => (
+          <Card key={i.id}>
+            <div className="between small">
+              <span>
+                {WHAT[i.store] ?? i.store} <span className="muted">{i.refId}</span>
+              </span>
+              <span className="muted">{new Date(i.at).toLocaleString()}</span>
+            </div>
+          </Card>
+        ))}
+      </main>
+    </>
+  );
+}

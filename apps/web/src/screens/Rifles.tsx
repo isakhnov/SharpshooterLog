@@ -1,0 +1,260 @@
+import { checkRifle, type Action, type Barrel, type Library, type Part, type PartKind, type Rifle, type RifleBase } from '@sharpshooterlog/model';
+import { roundCounts } from '../lib/rounds';
+import { OWNER, all, allDerived, get, newId, now, put } from '../store/db';
+import { Card, Header, NumIn, Select, TextIn, go, useLive } from '../ui/kit';
+
+function useLib() {
+  return useLive(async () => {
+    const [parts, bases, rifles, sessions, derived] = await Promise.all([all('parts'), all('bases'), all('rifles'), all('sessions'), allDerived()]);
+    const lib: Library = { parts, bases, rifles };
+    return { lib, ...roundCounts(lib, sessions, derived) };
+  });
+}
+
+const name = (lib: Library, id: string | null | undefined) => lib.parts.find((p) => p.id === id)?.name ?? '–';
+
+export function BarrelLife({ barrel, rounds }: { barrel: Barrel; rounds: number }) {
+  if (!barrel.ratedLife)
+    return (
+      <div className="small muted">
+        {rounds} rounds on the barrel · <a href={'#/part/' + barrel.id}>set a barrel life</a>
+      </div>
+    );
+  const pct = Math.min(100, (100 * rounds) / barrel.ratedLife);
+  return (
+    <div className="small">
+      <div className="between">
+        <span>
+          Barrel {rounds} of {barrel.ratedLife} rounds
+        </span>
+        <span className={pct > 85 ? 'accent' : 'muted'}>{Math.round(pct)}%</span>
+      </div>
+      <div className="bar">
+        <span style={{ left: 0, width: `${pct}%`, background: pct > 85 ? 'var(--brick)' : 'var(--night)' }} />
+      </div>
+    </div>
+  );
+}
+
+export function Rifles() {
+  const d = useLib();
+  if (!d) return null;
+  const { lib } = d;
+  const newRifle = async () => {
+    const b = lib.bases[0];
+    const r: Rifle = {
+      id: newId('rifle'),
+      ownerId: OWNER,
+      createdAt: now(),
+      updatedAt: now(),
+      name: 'New rifle',
+      baseId: b?.id ?? '',
+      barrelId: lib.parts.find((p) => p.kind === 'barrel')?.id ?? '',
+      scopeId: lib.parts.find((p) => p.kind === 'scope')?.id ?? '',
+      zero: null,
+    };
+    await put('rifles', r);
+    go('rifle/' + r.id);
+  };
+  const newBase = async () => {
+    const pick = (k: PartKind) => lib.parts.find((p) => p.kind === k)?.id ?? '';
+    const b: RifleBase = { id: newId('base'), ownerId: OWNER, createdAt: now(), updatedAt: now(), name: 'New rifle base', chassisId: pick('chassis'), actionId: pick('action'), triggerId: pick('trigger') };
+    await put('bases', b);
+    go('base/' + b.id);
+  };
+  return (
+    <>
+      <Header title="Rifles" sub="Assembled and zeroed: a base, a barrel, a scope" right={<button className="btn small" onClick={newRifle}>New rifle</button>} />
+      <main>
+        {lib.rifles
+          .filter((r) => !r.retired)
+          .map((r) => {
+            const probs = checkRifle(lib, r);
+            const barrel = lib.parts.find((p) => p.id === r.barrelId) as Barrel | undefined;
+            const base = lib.bases.find((b) => b.id === r.baseId);
+            return (
+              <Card key={r.id} onClick={() => go('rifle/' + r.id)}>
+                <div className="between">
+                  <span className="label">{r.name}</span>
+                  <span className="muted small">{d.rifle.get(r.id) ?? 0} rounds</span>
+                </div>
+                <div className="small muted">
+                  {base?.name ?? 'no base'} · {name(lib, r.barrelId)} · {name(lib, r.scopeId)}
+                </div>
+                <div className="small">
+                  {r.zero ? `Zero ${r.zero.distanceYd} yd · ${r.zero.suppressorId ? name(lib, r.zero.suppressorId) : 'no suppressor'}` : 'No zero recorded'}
+                </div>
+                {barrel && <BarrelLife barrel={barrel} rounds={d.part.get(barrel.id) ?? 0} />}
+                {probs.map((p) => (
+                  <div key={p.code} className="small warn-text">
+                    {p.message}
+                  </div>
+                ))}
+              </Card>
+            );
+          })}
+        <div className="between">
+          <h2>Rifle bases</h2>
+          <button className="btn ghost small" onClick={newBase}>
+            New base
+          </button>
+        </div>
+        {lib.bases.map((b) => {
+          const action = lib.parts.find((p) => p.id === b.actionId) as Action | undefined;
+          return (
+            <Card key={b.id} onClick={() => go('base/' + b.id)}>
+              <div className="between">
+                <strong>{b.name}</strong>
+                <span className="pill">{action?.barrelMount === 'qc' ? 'QC barrels' : 'fixed barrel'}</span>
+              </div>
+              <div className="small muted">
+                {name(lib, b.chassisId)} · {name(lib, b.actionId)} · {name(lib, b.triggerId)}
+              </div>
+            </Card>
+          );
+        })}
+      </main>
+    </>
+  );
+}
+
+const opts = (lib: Library, kind: PartKind, blank?: string) => [
+  ...(blank != null ? [{ value: '', label: blank }] : []),
+  ...lib.parts.filter((p: Part) => p.kind === kind && !p.retired).map((p) => ({ value: p.id, label: p.name })),
+];
+
+export function RifleScreen({ id }: { id: string }) {
+  const d = useLib();
+  const r = d?.lib.rifles.find((x) => x.id === id);
+  if (d && !r) return <Header title="Rifle not found" back="rifles" />;
+  if (!d || !r) return null;
+  const { lib } = d;
+  const save = (change: Partial<Rifle>) => put('rifles', { ...r, ...change });
+  const used = d.rifle.get(r.id) ?? 0;
+  const probs = checkRifle(lib, r);
+  const barrel = lib.parts.find((p) => p.id === r.barrelId) as Barrel | undefined;
+  const started = used > (r.roundsBefore ?? 0);
+  return (
+    <>
+      <Header title={r.name} back="rifles" sub={`${used} rounds on this assembly`} />
+      <main>
+        {probs.length > 0 && (
+          <Card tone="warn">
+            {probs.map((p) => (
+              <div key={p.code} className="small">
+                {p.message}
+              </div>
+            ))}
+          </Card>
+        )}
+        <Card>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <TextIn label="Name" value={r.name} onCommit={(v) => save({ name: v })} />
+            <Select
+              label="Rifle base"
+              value={r.baseId}
+              options={lib.bases.map((b) => ({ value: b.id, label: b.name }))}
+              onChange={(v) => v && save({ baseId: v })}
+            />
+            <Select
+              label="Barrel"
+              value={r.barrelId}
+              options={opts(lib, 'barrel')}
+              onChange={(v) => v && save({ barrelId: v })}
+              hint={started ? 'Sessions are logged on this rifle: a new barrel or scope should be a new rifle, so its dope stays apart.' : undefined}
+            />
+            <Select label="Scope" value={r.scopeId} options={opts(lib, 'scope')} onChange={(v) => v && save({ scopeId: v })} />
+            <NumIn label="Rounds before it was logged here" value={r.roundsBefore} onCommit={(v) => save({ roundsBefore: v })} />
+          </div>
+          {barrel && (
+            <div style={{ marginTop: 10 }}>
+              <BarrelLife barrel={barrel} rounds={d.part.get(barrel.id) ?? 0} />
+            </div>
+          )}
+        </Card>
+        <Card>
+          <h3>Zero</h3>
+          {r.zero ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="grid2">
+                <NumIn label="Distance, yd" value={r.zero.distanceYd} onCommit={(v) => v && save({ zero: { ...r.zero!, distanceYd: v } })} />
+                <label className="field">
+                  <span>Date</span>
+                  <input type="date" value={r.zero.date ?? ''} onChange={(e) => save({ zero: { ...r.zero!, date: e.target.value || null } })} />
+                </label>
+              </div>
+              <Select
+                label="Suppressor on at zero"
+                value={r.zero.suppressorId}
+                options={opts(lib, 'suppressor', 'None')}
+                onChange={(v) => save({ zero: { ...r.zero!, suppressorId: v } })}
+              />
+            </div>
+          ) : (
+            <button className="btn small" onClick={() => save({ zero: { distanceYd: 100, suppressorId: null } })}>
+              Record a zero
+            </button>
+          )}
+        </Card>
+        <div className="btns">
+          <a className="btn" href={'#/dope/' + r.id}>
+            Dope
+          </a>
+          <button
+            className="btn"
+            onClick={async () => {
+              const c: Rifle = { ...r, id: newId('rifle'), name: r.name + ' (new barrel or scope)', zero: null, roundsBefore: null, createdAt: now() };
+              await put('rifles', c);
+              go('rifle/' + c.id);
+            }}
+          >
+            Clone as a new rifle
+          </button>
+          <button className="btn ghost small" onClick={() => confirm('Retire this rifle? Its sessions and dope are kept.') && save({ retired: true }).then(() => go('rifles'))}>
+            Retire
+          </button>
+        </div>
+      </main>
+    </>
+  );
+}
+
+export function BaseScreen({ id }: { id: string }) {
+  const d = useLib();
+  const b = d?.lib.bases.find((x) => x.id === id);
+  if (d && !b) return <Header title="Base not found" back="rifles" />;
+  if (!d || !b) return null;
+  const { lib } = d;
+  const inUse = lib.rifles.some((r) => r.baseId === b.id);
+  const save = async (change: Partial<RifleBase>) => {
+    const cur = await get('bases', b.id);
+    if (cur) await put('bases', { ...cur, ...change });
+  };
+  const action = lib.parts.find((p) => p.id === b.actionId) as Action | undefined;
+  return (
+    <>
+      <Header title={b.name} back="rifles" sub={action?.barrelMount === 'qc' ? 'Takes quick-change barrels' : 'Fixed barrel'} />
+      <main>
+        <Card>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <TextIn label="Name" value={b.name} onCommit={(v) => save({ name: v })} />
+            {(['chassis', 'action', 'trigger'] as const).map((k) => (
+              <div key={k}>
+                {inUse ? (
+                  <div className="field">
+                    <span>{k[0].toUpperCase() + k.slice(1)}</span>
+                    <a href={'#/part/' + b[`${k}Id`]}>{name(lib, b[`${k}Id`])}</a>
+                  </div>
+                ) : (
+                  <Select label={k[0].toUpperCase() + k.slice(1)} value={b[`${k}Id`]} options={opts(lib, k)} onChange={(v) => v && save({ [`${k}Id`]: v })} />
+                )}
+              </div>
+            ))}
+            {inUse && <p className="small muted">Chassis, action and trigger are fixed for life once a rifle uses this base.</p>}
+            <TextIn label="Notes" multiline value={b.notes} onCommit={(v) => save({ notes: v })} />
+          </div>
+        </Card>
+      </main>
+    </>
+  );
+}

@@ -13,11 +13,14 @@ trued dope as the prototype once synced.
 - [ ] Supabase project: apply the schema, storage bucket for raw files, sign-in
 - [ ] Server function: read a screenshot with Claude once and store the read
 - [ ] Server function: run the engine on a session and store results and group dope
-- [ ] Web app shell (Vite + React): library screens (rifles, parts with edit and clone, loads)
-- [ ] Session capture: new session, group cards, screenshot/camera/by hand, labels, dial and hold, shot counts
-- [ ] Offline store and sync queue (IndexedDB, upload when online, idempotent by client id)
+- [x] Web app shell (Vite + React): library screens (rifles, bases, parts with edit and clone, loads)
+- [x] Session capture: new session, group cards, screenshots and Xero CSV (file picker or drop), typed panel values, labels, dial and hold, shot counts, placeholders
+- [ ] Session capture: camera, and reading screenshots once the server function exists
+- [x] Offline store (IndexedDB) and outbox, keyed by record so a resend never duplicates
+- [ ] Upload the outbox when online, once sign-in and the server exist
 - [ ] Android wrapper (Capacitor): share-in target for the Xero CSV and screenshots, camera
-- [ ] Session report and group screens after sync
+- [x] Session report, group, dope and rifle screens (engine runs on the device in a worker for now)
+- [ ] Same screens reading the server's stored results after sync
 - [ ] Gate: one real session captured offline and matched against the prototype
 
 ## Open questions

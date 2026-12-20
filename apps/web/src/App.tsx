@@ -1,0 +1,74 @@
+import { useEffect } from 'react';
+import { outbox } from './store/db';
+import { useLive, useRoute } from './ui/kit';
+import { Dope } from './screens/Dope';
+import { Group } from './screens/Group';
+import { Home } from './screens/Home';
+import { NewSession } from './screens/NewSession';
+import { AmmoScreen, PartScreen, Parts } from './screens/Parts';
+import { BaseScreen, RifleScreen, Rifles } from './screens/Rifles';
+import { Session } from './screens/Session';
+import { Sync } from './screens/Sync';
+
+const TABS: [string, string][] = [
+  ['', 'Sessions'],
+  ['dope', 'Dope'],
+  ['rifles', 'Rifles'],
+  ['parts', 'Parts'],
+  ['sync', 'Sync'],
+];
+
+function screen(r: string[]) {
+  switch (r[0]) {
+    case 'new':
+      return <NewSession />;
+    case 'session':
+      return r[2] === 'group' ? <Group sessionId={r[1]} groupId={r[3]} /> : <Session id={r[1]} />;
+    case 'dope':
+      return <Dope rifleId={r[1]} />;
+    case 'rifles':
+      return <Rifles />;
+    case 'rifle':
+      return <RifleScreen id={r[1]} />;
+    case 'base':
+      return <BaseScreen id={r[1]} />;
+    case 'parts':
+      return <Parts kind={r[1]} />;
+    case 'part':
+      return <PartScreen id={r[1]} />;
+    case 'ammo':
+      return <AmmoScreen id={r[1]} />;
+    case 'sync':
+      return <Sync />;
+    default:
+      return <Home />;
+  }
+}
+
+const tabOf = (r: string[]) =>
+  ({ dope: 'dope', rifles: 'rifles', rifle: 'rifles', base: 'rifles', parts: 'parts', part: 'parts', ammo: 'parts', sync: 'sync' })[
+    r[0] as string
+  ] ?? '';
+
+export function App() {
+  const r = useRoute();
+  const pending = useLive(() => outbox().then((o) => o.length)) ?? 0;
+  const wide = r[0] === 'session' && r[2] !== 'group';
+  useEffect(() => {
+    document.getElementById('root')?.classList.toggle('wide', wide);
+  }, [wide]);
+  const tab = tabOf(r);
+  return (
+    <>
+      {screen(r)}
+      <nav className="tabs">
+        {TABS.map(([path, label]) => (
+          <a key={path} href={'#/' + path} className={tab === path ? 'on' : ''}>
+            {label}
+            {path === 'sync' && pending > 0 && <span className="badge">{pending}</span>}
+          </a>
+        ))}
+      </nav>
+    </>
+  );
+}

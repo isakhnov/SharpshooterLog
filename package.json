@@ -3,11 +3,14 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -b packages/engine packages/model"
+    "typecheck": "tsc -b packages/engine packages/model && tsc -p apps/web/tsconfig.json",
+    "dev": "npm run dev -w @sharpshooterlog/web",
+    "build": "npm run build -w @sharpshooterlog/web"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

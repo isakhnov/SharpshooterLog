@@ -15,6 +15,7 @@ Windows from the same code.
 | --- | --- |
 | `packages/engine` | The analysis engine: Xero CSV parsing, matching screenshots to chrono groups, velocity matched to holes, warm-up and flyer flags, the velocity/vertical split, expected group size by Monte Carlo, the what-if ladder, and elevation dope trued per group. Pure TypeScript, no I/O. |
 | `packages/model` | Types for the component library (chassis, action, trigger, barrel, scope, suppressor), rifle bases, zeroed rifles, sessions and loads, with assembly checks. `seed/library.json` holds the two current rifles. |
+| `apps/web` | The app: Vite + React, works offline. Sessions, group detail, dope, rifles, parts and loads, sync queue. Uses the engine and model from source. |
 | `supabase/migrations` | Postgres schema with an owner on every row and row-level security. |
 | `prototype` | The Claude prototype the engine was ported from. |
 | `docs/phase-1.md` | What Phase 1 delivers and what is done. |
@@ -25,7 +26,12 @@ Windows from the same code.
 npm install
 npm test
 npm run typecheck
+npm run dev      # the app at http://localhost:5173
+npm run build    # static files in apps/web/dist
 ```
+
+On first run the app seeds the parts library and five factory loads. "Load the two example sessions"
+on the Sessions screen adds 2026-12-05 and 2026-12-13, which give the same numbers as the prototype.
 
 The engine's tests check it against numbers dumped from the prototype for the 2026-12-05 and
 2026-12-13 sessions (`packages/engine/test/fixtures`).
