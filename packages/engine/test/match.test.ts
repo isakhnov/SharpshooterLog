@@ -69,3 +69,23 @@ describe('matching screenshots to chrono groups', () => {
     expect(R.groups[1].stats.holes.map((h) => h.speedRank)).toEqual([3, 4, 1, 5, 2]);
   });
 });
+
+describe('several loads in one session', () => {
+  it('works out velocity statistics per load, and carries the dial across loads', () => {
+    const input = session1213();
+    // #4 on one load, the rest on another.
+    input.strings = input.strings.map((s) => ({ ...s, load: s.id === 'a' ? 'load-x' : 'load-y', overrides: s.id === 'a' ? { dialE: 12.75 } : {} }));
+    const R = analyseSession(input);
+    expect(R.loads.map((l) => l.load)).toEqual(['load-x', 'load-y']);
+    expect(R.loads[0].groupIds).toEqual(['a']);
+    // The y statistics are exactly those of the y groups alone.
+    const alone = analyseSession({ ...input, strings: input.strings.filter((s) => s.load === 'load-y') });
+    expect(R.loads[1].stats.csd).toBe(alone.loads[0].stats.csd);
+    expect(R.loads[1].stats.n).toBe(10);
+    const b = R.groups.find((g) => g.id === 'b')!;
+    expect(b.load).toBe('load-y');
+    expect(b.dial.eSrc).toBe('carried');
+    expect(b.dial.e).toBe(12.75);
+    expect(R.rounds).toBe(20);
+  });
+});

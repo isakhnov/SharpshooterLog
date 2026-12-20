@@ -9,7 +9,7 @@ import type { Part, Rifle, RifleBase } from '@sharpshooterlog/model';
 import seed from '@seed/library.json';
 import { DEMO } from '../mode';
 import { FACTORY_AMMO } from './ammo';
-import type { Ammo, LocalSession, OutboxItem, SessionDerived, StoredFile } from './types';
+import type { Ammo, DopeCard, LocalSession, OutboxItem, SessionDerived, StoredFile } from './types';
 
 export const OWNER = 'local';
 
@@ -19,14 +19,15 @@ interface Schema extends DBSchema {
   rifles: { key: string; value: Rifle };
   ammo: { key: string; value: Ammo };
   sessions: { key: string; value: LocalSession };
+  cards: { key: string; value: DopeCard };
   files: { key: string; value: StoredFile; indexes: { sha256: string } };
   derived: { key: string; value: SessionDerived };
   outbox: { key: string; value: OutboxItem };
   meta: { key: string; value: unknown };
 }
 
-type StoreName = 'parts' | 'bases' | 'rifles' | 'ammo' | 'sessions' | 'files' | 'derived' | 'outbox' | 'meta';
-export type RecordStore = 'parts' | 'bases' | 'rifles' | 'ammo' | 'sessions';
+type StoreName = 'parts' | 'bases' | 'rifles' | 'ammo' | 'sessions' | 'cards' | 'files' | 'derived' | 'outbox' | 'meta';
+export type RecordStore = 'parts' | 'bases' | 'rifles' | 'ammo' | 'sessions' | 'cards';
 type Value<S extends StoreName> = Schema[S]['value'];
 type Op = { store: StoreName; value: unknown; key?: string };
 
@@ -46,12 +47,15 @@ const keyOf = (store: StoreName, v: unknown, key?: string): string =>
 function idbBackend(): Backend {
   let dbp: Promise<IDBPDatabase<Schema>> | null = null;
   const db = () =>
-    (dbp ??= openDB<Schema>('sharpshooterlog', 1, {
-      upgrade(d) {
-        for (const s of ['parts', 'bases', 'rifles', 'ammo', 'sessions', 'outbox', 'meta'] as const)
-          d.createObjectStore(s, s === 'meta' ? undefined : { keyPath: 'id' });
-        d.createObjectStore('files', { keyPath: 'id' }).createIndex('sha256', 'sha256', { unique: true });
-        d.createObjectStore('derived', { keyPath: 'sessionId' });
+    (dbp ??= openDB<Schema>('sharpshooterlog', 2, {
+      upgrade(d, old) {
+        if (old < 1) {
+          for (const s of ['parts', 'bases', 'rifles', 'ammo', 'sessions', 'outbox', 'meta'] as const)
+            d.createObjectStore(s, s === 'meta' ? undefined : { keyPath: 'id' });
+          d.createObjectStore('files', { keyPath: 'id' }).createIndex('sha256', 'sha256', { unique: true });
+          d.createObjectStore('derived', { keyPath: 'sessionId' });
+        }
+        if (old < 2) d.createObjectStore('cards', { keyPath: 'id' });
       },
     }));
   return {

@@ -82,6 +82,11 @@ export interface StringInput {
   panel: ShotMarkerPanel;
   holes: Hole[];
   overrides?: GroupOverrides;
+  /**
+   * The load fired in this group (an ammo id). Velocity statistics, the velocity/vertical split,
+   * expected sizes and the ladder are worked out only among groups of the same load.
+   */
+  load?: string | null;
 }
 
 /** A group the chrono saw that no screenshot matches, or one added by hand. */
@@ -92,11 +97,15 @@ export interface BlankInput {
   manual?: boolean;
   shots?: number | null;
   note?: string;
+  load?: string | null;
 }
 
 export interface SessionInput {
   distanceYd?: number | null;
-  /** Downrange velocity at the target, fps (ShotMarker's reading), for the ballistic slope. */
+  /**
+   * Downrange velocity at the target, fps, for the ballistic slope. Leave it out to use each load's
+   * mean ShotMarker reading.
+   */
   vDownrange?: number | null;
   inclinationDeg?: number | null;
   /** The rifle's scope unit. */

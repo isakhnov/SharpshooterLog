@@ -8,3 +8,4 @@ export * from './analyse.js';
 export * from './dope.js';
 export * from './session.js';
 export { ENGINE_VERSION } from './version.js';
+export * from './ballistics.js';

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { DEMO } from './mode';
 import { outbox } from './store/db';
 import { useLive, useRoute } from './ui/kit';
+import { ChangeLoad } from './screens/ChangeLoad';
 import { Dope } from './screens/Dope';
 import { Group } from './screens/Group';
 import { Home } from './screens/Home';
@@ -27,6 +28,8 @@ function screen(r: string[]) {
       return r[2] === 'group' ? <Group sessionId={r[1]} groupId={r[3]} /> : <Session id={r[1]} />;
     case 'dope':
       return <Dope rifleId={r[1]} />;
+    case 'change':
+      return <ChangeLoad rifleId={r[1]} toId={r[2]} />;
     case 'rifles':
       return <Rifles />;
     case 'rifle':
@@ -47,7 +50,7 @@ function screen(r: string[]) {
 }
 
 const tabOf = (r: string[]) =>
-  ({ dope: 'dope', rifles: 'rifles', rifle: 'rifles', base: 'rifles', parts: 'parts', part: 'parts', ammo: 'parts', sync: 'sync' })[
+  ({ dope: 'dope', change: 'dope', rifles: 'rifles', rifle: 'rifles', base: 'rifles', parts: 'parts', part: 'parts', ammo: 'parts', sync: 'sync' })[
     r[0] as string
   ] ?? '';
 

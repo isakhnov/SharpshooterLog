@@ -12,6 +12,12 @@
   Wind is a hold: per group, never dialled, never carried, never part of the dope.
 - Trued elevation dope per group = elevation dialled − the group's vertical centre (ShotMarker `y`), shown
   with ± vertical SD / √shots. A day's value at a distance is the mean of its groups.
+- A session can mix loads: each group has its own load (session default otherwise). Velocity, ladder and
+  expected group size are per load and never mixed across loads.
+- A zero records the load it was made with; a new load or re-zero makes a new zero and the old one moves
+  to `pastZeros`. Dope belongs to a (zero, load) pair.
+- Dope cards (ballistic come-ups) are calculated once per rifle + load and stored for reuse. The change-load
+  guide uses recorded dope first, then a card trued by records, then the card alone; goal: within 1 MOA.
 - A rifle = rifle base (chassis + action + trigger, fixed for life) + barrel + scope + suppressor or none,
   zeroed together. Changing barrel or scope makes a new rifle; swapping the suppressor does not.
 - Barrels are consumables with a rated life in rounds. Every round counts on each part it went through.

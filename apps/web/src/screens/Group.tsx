@@ -1,8 +1,9 @@
 import type { GroupResult, ShotResult } from '@sharpshooterlog/engine';
+import { all } from '../store/db';
 import { saveGroup, useSession } from '../lib/useSession';
 import { eSource } from '../ui/dial';
 import { useFileUrl } from '../ui/files';
-import { Card, Header, HoldIn, NumIn, Select, Src, TextIn, Tile, f2, go, hhmm, lr, up } from '../ui/kit';
+import { Card, Header, HoldIn, NumIn, Select, Src, TextIn, Tile, f2, go, hhmm, lr, up, useLive } from '../ui/kit';
 
 /** Holes on the target, MOA from the aim point, each labelled shot(speed rank). */
 function Target({ g }: { g: GroupResult }) {
@@ -58,6 +59,7 @@ export function Group({ sessionId, groupId }: { sessionId: string; groupId: stri
   const { view, data, busy } = useSession(sessionId);
   const cap = view?.sess.groups.find((g) => g.id === groupId);
   const img = useFileUrl(cap?.screenshotId);
+  const ammo = useLive(() => all('ammo')) ?? [];
   if (view === null || (view && !cap)) return <Header title="Group not found" back={'session/' + sessionId} />;
   if (!view || !cap) return null;
   const { sess, scope } = view;
@@ -115,7 +117,7 @@ export function Group({ sessionId, groupId }: { sessionId: string; groupId: stri
           <Tile label="Size" value={f2(s.size)} sub="MOA" />
           <Tile label="Vertical SD" value={f2(s.v)} sub="MOA" />
           <Tile label="Horizontal SD" value={f2(s.h)} sub="MOA" />
-          <Tile label="Velocity" value={s.nv ? Math.round(s.vm) : '–'} sub={`fps · ${s.nv} read`} />
+          <Tile label="Velocity, this group" value={s.nv ? Math.round(s.vm) : '–'} sub={`fps · ${s.nv} read`} />
           <Tile label="Velocity SD" value={s.nv > 1 ? f2(s.vsd, 1) : '–'} sub="fps" />
           <Tile label="Velocity ES" value={s.nv > 1 ? Math.round(s.ves) : '–'} sub="fps" />
         </div>
@@ -173,6 +175,19 @@ export function Group({ sessionId, groupId }: { sessionId: string; groupId: stri
               ) : null}
             </p>
           )}
+        </Card>
+
+        <Card>
+          <Select
+            label="Load fired in this group"
+            value={cap.ammoId ?? ''}
+            options={[
+              { value: '', label: `Session's load: ${ammo.find((a) => a.id === sess.ammoId)?.name ?? 'not set'}` },
+              ...ammo.filter((a) => a.id !== sess.ammoId).map((a) => ({ value: a.id, label: a.name })),
+            ]}
+            onChange={(v) => save((c) => (c.ammoId = v))}
+            hint="Velocity statistics and dope are kept per load."
+          />
         </Card>
 
         <Card>

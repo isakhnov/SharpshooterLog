@@ -1,5 +1,5 @@
 import type { SessionInput, SessionResult, Unit } from '@sharpshooterlog/engine';
-import type { Scope } from '@sharpshooterlog/model';
+import { zeroAt, zeroKey, type Scope } from '@sharpshooterlog/model';
 import { allDerived, get, getDerived, putDerived } from '../store/db';
 import type { LocalSession } from '../store/types';
 import { inputKey, priorDialFor, summarise, toInput } from './input';
@@ -67,7 +67,9 @@ export interface Analysed {
 /** Analyse a session and keep its summary for lists and the dope table. */
 export async function analyse(sess: LocalSession): Promise<Analysed> {
   const unit = await unitOf(sess);
-  const input = toInput(sess, unit, priorDialFor(sess, await allDerived()));
+  const rifle = await get('rifles', sess.rifleId);
+  const zk = zeroKey(rifle ? zeroAt(rifle, sess.date) : null);
+  const input = toInput(sess, unit, priorDialFor(sess, await allDerived(), zk));
   const key = inputKey(input);
   // The same inputs always give the same result, so a repeat visit doesn't rerun Monte Carlo.
   let result = cache.get(key);
@@ -77,7 +79,7 @@ export async function analyse(sess: LocalSession): Promise<Analysed> {
     if (cache.size > 20) cache.delete(cache.keys().next().value as string);
   }
   const have = await getDerived(sess.id);
-  if (!have || have.inputKey !== key || have.engineVersion !== result.engineVersion)
-    await putDerived(summarise(sess, result, unit, key));
+  if (!have || have.inputKey !== key || have.engineVersion !== result.engineVersion || have.zeroKey !== zk)
+    await putDerived(summarise(sess, result, unit, key, zk));
   return { input, result, unit };
 }

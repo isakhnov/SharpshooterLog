@@ -5,9 +5,9 @@ import { Card, ConfirmButton, Header, NumIn, Select, TextIn, go, useLive } from 
 
 function useLib() {
   return useLive(async () => {
-    const [parts, bases, rifles, sessions, derived] = await Promise.all([all('parts'), all('bases'), all('rifles'), all('sessions'), allDerived()]);
+    const [parts, bases, rifles, sessions, derived, ammo] = await Promise.all([all('parts'), all('bases'), all('rifles'), all('sessions'), allDerived(), all('ammo')]);
     const lib: Library = { parts, bases, rifles };
-    return { lib, ...roundCounts(lib, sessions, derived) };
+    return { lib, ammo, ...roundCounts(lib, sessions, derived) };
   });
 }
 
@@ -82,7 +82,9 @@ export function Rifles() {
                   {base?.name ?? 'no base'} · {name(lib, r.barrelId)} · {name(lib, r.scopeId)}
                 </div>
                 <div className="small">
-                  {r.zero ? `Zero ${r.zero.distanceYd} yd · ${r.zero.suppressorId ? name(lib, r.zero.suppressorId) : 'no suppressor'}` : 'No zero recorded'}
+                  {r.zero
+                    ? `Zero ${r.zero.distanceYd} yd · ${d.ammo.find((a) => a.id === r.zero!.ammoId)?.name ?? 'load not set'} · ${r.zero.suppressorId ? name(lib, r.zero.suppressorId) : 'no suppressor'}`
+                    : 'No zero recorded'}
                 </div>
                 {barrel && <BarrelLife barrel={barrel} rounds={d.part.get(barrel.id) ?? 0} />}
                 {probs.map((p) => (
@@ -174,8 +176,17 @@ export function RifleScreen({ id }: { id: string }) {
         </Card>
         <Card>
           <h3>Zero</h3>
+          <p className="small muted" style={{ marginTop: 0 }}>
+            A zero is set with a load and a suppressor. Dope belongs to the zero it was shot on: a new zero starts a new set.
+          </p>
           {r.zero ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <Select
+                label="Load zeroed with"
+                value={r.zero.ammoId ?? ''}
+                options={[{ value: '', label: 'Not set' }, ...d.ammo.map((a) => ({ value: a.id, label: a.name }))]}
+                onChange={(v) => save({ zero: { ...r.zero!, ammoId: v } })}
+              />
               <div className="grid2">
                 <NumIn label="Distance, yd" value={r.zero.distanceYd} onCommit={(v) => v && save({ zero: { ...r.zero!, distanceYd: v } })} />
                 <label className="field">
@@ -189,9 +200,32 @@ export function RifleScreen({ id }: { id: string }) {
                 options={opts(lib, 'suppressor', 'None')}
                 onChange={(v) => save({ zero: { ...r.zero!, suppressorId: v } })}
               />
+              <small className="muted">Edit these to correct the zero. To re-zero, record a new one: the old one and its dope are kept.</small>
+              <div>
+                <ConfirmButton
+                  className="btn small"
+                  label="Record a new zero"
+                  ask="Start a new zero today? Dope from now on is kept with it."
+                  onConfirm={() =>
+                    save({
+                      pastZeros: [...(r.pastZeros ?? []), r.zero!],
+                      zero: { ...r.zero!, date: new Date().toISOString().slice(0, 10) },
+                    })
+                  }
+                />
+              </div>
+              {(r.pastZeros ?? []).length > 0 && (
+                <div className="small muted">
+                  Earlier zeros:{' '}
+                  {[...(r.pastZeros ?? [])]
+                    .reverse()
+                    .map((z) => `${z.date ?? 'before logging'} · ${z.distanceYd} yd · ${d.ammo.find((a) => a.id === z.ammoId)?.name ?? 'load not set'}`)
+                    .join('; ')}
+                </div>
+              )}
             </div>
           ) : (
-            <button className="btn small" onClick={() => save({ zero: { distanceYd: 100, suppressorId: null } })}>
+            <button className="btn small" onClick={() => save({ zero: { distanceYd: 100, suppressorId: null, ammoId: null, date: new Date().toISOString().slice(0, 10) } })}>
               Record a zero
             </button>
           )}

@@ -16,6 +16,8 @@ export interface LocalGroup {
   /** Holes already in MOA (example data), used when the read has no pixel centres. */
   holesMoa?: Hole[];
   readBy: ReadSource | null;
+  /** Load fired in this group; null or missing means the session's load. */
+  ammoId?: string | null;
   note?: string;
   technique?: boolean;
   /** Corrections, beside the read or carried values. */
@@ -25,6 +27,7 @@ export interface LocalGroup {
 export interface LocalSession extends Owned {
   date: string;
   rifleId: string;
+  /** The session's load: the default for every group, which can each name another. */
   ammoId: string | null;
   suppressorId: string | null;
   distanceYd: number;
@@ -64,7 +67,20 @@ export interface SessionDerived {
   distanceYd: number;
   rounds: number;
   unit: 'MOA' | 'mil' | null;
-  groups: { id: string; label: string; size: number; shots: number; elevation: number | null; se: number | null }[];
+  /** The zero the session was shot on (see zeroKey in the model). */
+  zeroKey: string;
+  groups: {
+    id: string;
+    label: string;
+    ammoId: string | null;
+    size: number;
+    shots: number;
+    /** Mean muzzle velocity of the group and how many readings, when the Xero saw it. */
+    vm: number | null;
+    nv: number;
+    elevation: number | null;
+    se: number | null;
+  }[];
   /** Elevation dialled on the last group, carried into the rifle's next session at this distance. */
   lastDial: number | null;
 }
@@ -76,4 +92,33 @@ export interface OutboxItem {
   refId: string;
   at: string;
   attempts: number;
+}
+
+/**
+ * A load's elevation dope on one rifle and zero, kept so it is worked out once and reused. Calculated
+ * from the load's BC and this rifle's muzzle velocity, or imported from a ballistic tool.
+ */
+export interface DopeCard {
+  id: string;
+  ownerId: string;
+  rifleId: string;
+  zeroKey: string;
+  ammoId: string;
+  source: 'calculated' | 'imported';
+  /** Elevation to dial, MOA up, by range in yards. */
+  rows: { yd: number; moa: number }[];
+  /** What it was calculated from, so it can be checked and redone. */
+  inputs: {
+    mvFps: number;
+    mvSource: string;
+    bc: number;
+    model: 'G1' | 'G7';
+    sightHeightIn: number;
+    zeroYd: number;
+    tempF: number | null;
+    pressureInHg: number | null;
+  };
+  engineVersion: string;
+  createdAt: string;
+  updatedAt: string;
 }

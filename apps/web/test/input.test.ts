@@ -5,8 +5,9 @@ import { session1205, session1213 } from '../../../packages/engine/test/load';
 import { demoSessions } from '../src/lib/demo';
 import { priorDialFor, summarise, toInput, inputKey } from '../src/lib/input';
 
+// Loads are left out of the comparison: the app names them, the golden inputs don't.
 const strip = (R: ReturnType<typeof analyseSession>) =>
-  JSON.parse(JSON.stringify({ g: R.groups.map((g) => [g.label, g.stats.size, g.stats.vm, g.shots, g.expected, g.dope]), s: R.stats.k, l: R.ladder, r: R.rounds }));
+  JSON.parse(JSON.stringify({ g: R.groups.map((g) => [g.label, g.stats.size, g.stats.vm, g.shots, g.expected, g.dope]), s: R.loads.map((l) => [l.stats.k, l.ladder]), r: R.rounds }));
 
 describe('captured session to engine input', () => {
   const [a, b] = demoSessions();
@@ -30,5 +31,19 @@ describe('captured session to engine input', () => {
     const inB = toInput(b, null);
     const d = summarise(b, analyseSession(inB), null, inputKey(inB));
     expect(d.groups.every((g) => g.elevation == null)).toBe(true);
+  });
+});
+
+describe('loads', () => {
+  it('a group can name its own load; statistics split by load', () => {
+    const [, b] = demoSessions();
+    const mixed = { ...b, groups: b.groups.map((g) => (g.id === 'a' ? { ...g, ammoId: 'f-h140eldm' } : g)) };
+    const R = analyseSession(toInput(mixed, 'MOA'));
+    expect(R.loads.map((l) => l.load)).toEqual(['f-h140eldm', 'f-h147eldm']);
+    const d = summarise(mixed, R, 'MOA', 'k', 'zero-1');
+    expect(d.groups.find((g) => g.id === 'a')!.ammoId).toBe('f-h140eldm');
+    expect(d.groups.find((g) => g.id === 'b')!.ammoId).toBe('f-h147eldm');
+    expect(d.groups.find((g) => g.id === 'b')!.vm).toBeGreaterThan(2700);
+    expect(d.zeroKey).toBe('zero-1');
   });
 });

@@ -11,8 +11,9 @@ export interface RifleBase extends Owned {
 
 export interface Zero {
   distanceYd: number;
+  /** Day it was set; null for a zero from before the rifle was logged here. */
   date?: string | null;
-  /** Load the zero was set with, if known. */
+  /** Load the zero was set with. Dope belongs to a zero and a load: a new load means a new zero. */
   ammoId?: string | null;
   /** Suppressor on at zero, or null when zeroed without one. */
   suppressorId: string | null;
@@ -28,7 +29,10 @@ export interface Rifle extends Owned {
   baseId: string;
   barrelId: string;
   scopeId: string;
+  /** The zero on the rifle now. */
   zero: Zero | null;
+  /** Earlier zeros, oldest first, kept so old sessions and their dope stay tied to the zero they were shot on. */
+  pastZeros?: Zero[];
   /** Rounds fired on this assembly before it was logged here. */
   roundsBefore?: number | null;
   retired?: boolean;
@@ -42,7 +46,7 @@ export interface Library {
 }
 
 export interface AssemblyProblem {
-  code: 'missing-part' | 'wrong-kind' | 'barrel-does-not-fit' | 'barrel-in-use' | 'scope-units-missing' | 'no-zero';
+  code: 'missing-part' | 'wrong-kind' | 'barrel-does-not-fit' | 'barrel-in-use' | 'scope-units-missing' | 'no-zero' | 'zero-load-missing';
   message: string;
 }
 
@@ -80,6 +84,7 @@ export function checkRifle(lib: Library, rifle: Rifle): AssemblyProblem[] {
     out.push({ code: 'barrel-does-not-fit', message: `${barrel.name} is listed as fitting ${barrel.fits}, not ${action.name}.` });
   if (!scope.unit) out.push({ code: 'scope-units-missing', message: `${scope.name} has no MOA or mil set: groups are measured, but no dope is recorded.` });
   if (!rifle.zero) out.push({ code: 'no-zero', message: 'This rifle has no zero yet: record one before reading dope from it.' });
+  else if (!rifle.zero.ammoId) out.push({ code: 'zero-load-missing', message: 'The zero has no load set: set the load it was zeroed with.' });
   return out;
 }
 
@@ -89,6 +94,22 @@ export function partsFired(lib: Library, rifle: Rifle, suppressorId: string | nu
   return [base?.chassisId, base?.actionId, base?.triggerId, rifle.barrelId, rifle.scopeId, suppressorId].filter(
     (x): x is string => !!x,
   );
+}
+
+/** The zero in effect on a day: the newest one set on or before it. */
+export function zeroAt(rifle: Rifle, date: string): Zero | null {
+  const all = [...(rifle.pastZeros ?? []), ...(rifle.zero ? [rifle.zero] : [])];
+  let best: Zero | null = null;
+  for (const z of all) if (!z.date || z.date <= date) best = z;
+  return best ?? all[0] ?? null;
+}
+
+/** A stable name for a zero, so dope can be kept per zero. */
+export const zeroKey = (z: Zero | null): string => (z ? `${z.date ?? 'before logging'}|${z.distanceYd}|${z.ammoId ?? ''}|${z.suppressorId ?? ''}` : 'no zero');
+
+/** A load other than the one the rifle was zeroed with: its dope is not the zero load's. */
+export function loadDiffersFromZero(zero: Zero | null, ammoId: string | null): boolean {
+  return !!zero?.ammoId && !!ammoId && zero.ammoId !== ammoId;
 }
 
 /** A session with a different suppressor from the zero shifts point of impact: flag it. */

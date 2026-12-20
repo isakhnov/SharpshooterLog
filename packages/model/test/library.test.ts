@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkRifle, clonePart, partsFired, suppressorDiffersFromZero, PART_KINDS, type Barrel, type Library } from '../src/index.js';
+import { checkRifle, clonePart, loadDiffersFromZero, partsFired, suppressorDiffersFromZero, zeroAt, zeroKey, PART_KINDS, type Barrel, type Library } from '../src/index.js';
 
 const lib: Library = JSON.parse(readFileSync(new URL('../seed/library.json', import.meta.url), 'utf8'));
 
@@ -13,12 +13,14 @@ describe('seed library', () => {
     }
   });
 
-  it('assembles the MPA with nothing missing', () => {
-    expect(checkRifle(lib, lib.rifles[0])).toEqual([]);
+  it('assembles the MPA, asking only for the load it was zeroed with', () => {
+    expect(checkRifle(lib, lib.rifles[0]).map((p) => p.code)).toEqual(['zero-load-missing']);
+    const withLoad = { ...lib.rifles[0], zero: { ...lib.rifles[0].zero!, ammoId: 'f-h147eldm' } };
+    expect(checkRifle(lib, withLoad)).toEqual([]);
   });
 
   it('flags the Zeus scope as having no units', () => {
-    expect(checkRifle(lib, lib.rifles[1]).map((p) => p.code)).toEqual(['scope-units-missing']);
+    expect(checkRifle(lib, lib.rifles[1]).map((p) => p.code)).toEqual(['scope-units-missing', 'zero-load-missing']);
   });
 
   it('refuses a second rifle on a fixed barrel', () => {
@@ -30,7 +32,7 @@ describe('seed library', () => {
   it('lets a QC barrel sit in a second rifle with another scope', () => {
     const r = { ...lib.rifles[1], id: 'rifle-zeus-vortex', scopeId: 'scope-vortex-razor-g3-636' };
     const l2 = { ...lib, rifles: [...lib.rifles, r] };
-    expect(checkRifle(l2, r)).toEqual([]);
+    expect(checkRifle(l2, r).map((p) => p.code)).not.toContain('barrel-in-use');
   });
 
   it('counts a round on every part it went through', () => {
@@ -54,5 +56,24 @@ describe('seed library', () => {
     const c = clonePart(b, 'barrel-2', '2026-12-21T00:00:00Z', { name: 'PBB carbon 20" #2' });
     expect(c).toMatchObject({ id: 'barrel-2', clonedFrom: b.id, version: 1, calibre: '6.5 Creedmoor', twistIn: 8, name: 'PBB carbon 20" #2' });
     expect(c.roundsBefore).toBeUndefined();
+  });
+});
+
+describe('zeros', () => {
+  const r = {
+    ...lib.rifles[0],
+    pastZeros: [{ distanceYd: 100, date: null, ammoId: 'f-fgm140smk', suppressorId: 'suppressor-cgs-hyperion' }],
+    zero: { distanceYd: 100, date: '2026-12-10', ammoId: 'f-h147eldm', suppressorId: 'suppressor-cgs-hyperion' },
+  };
+  it('picks the zero in effect on the day', () => {
+    expect(zeroAt(r, '2026-12-05')?.ammoId).toBe('f-fgm140smk');
+    expect(zeroAt(r, '2026-12-10')?.ammoId).toBe('f-h147eldm');
+    expect(zeroAt(r, '2026-12-13')?.ammoId).toBe('f-h147eldm');
+    expect(zeroKey(zeroAt(r, '2026-12-05'))).not.toBe(zeroKey(zeroAt(r, '2026-12-13')));
+  });
+  it('flags a load other than the zero load', () => {
+    expect(loadDiffersFromZero(r.zero, 'f-fgm140smk')).toBe(true);
+    expect(loadDiffersFromZero(r.zero, 'f-h147eldm')).toBe(false);
+    expect(loadDiffersFromZero({ ...r.zero, ammoId: null }, 'f-fgm140smk')).toBe(false);
   });
 });

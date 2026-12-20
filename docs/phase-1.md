@@ -20,12 +20,15 @@ trued dope as the prototype once synced.
 - [ ] Upload the outbox when online, once sign-in and the server exist
 - [ ] Android wrapper (Capacitor): share-in target for the Xero CSV and screenshots, camera
 - [x] Session report, group, dope and rifle screens (engine runs on the device in a worker for now)
+- [x] Loads per group: velocity, ladder and expected size per load; zero records its load, with zero history
+- [x] Change-load guide: ballistic solver (G1/G7, checked against js-ballistics), stored dope cards per load, records-based truing, 1 MOA goal
 - [ ] Same screens reading the server's stored results after sync
 - [ ] Gate: one real session captured offline and matched against the prototype
 
 ## Open questions
 - Zeiss model on the Zeus (LRP S3 6-36x56?) and its unit and click value.
 - Rated life and rounds already fired for both barrels.
-- Sight height for each rifle.
+- Sight height for each rifle (the dope cards need it).
+- Which load each rifle's current zero was made with.
 - Maker product pages for parts linked to a retailer.
 - Hosting account and Claude API key.

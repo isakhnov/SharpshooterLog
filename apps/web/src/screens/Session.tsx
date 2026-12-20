@@ -1,6 +1,6 @@
 import { useState, type DragEvent } from 'react';
-import { combineDope, parseXero, type BlankResult, type GroupResult } from '@sharpshooterlog/engine';
-import { suppressorDiffersFromZero } from '@sharpshooterlog/model';
+import { combineDope, parseXero, type BlankResult, type GroupResult, type LoadResult, type Unit } from '@sharpshooterlog/engine';
+import { loadDiffersFromZero, suppressorDiffersFromZero, zeroAt, type Ammo } from '@sharpshooterlog/model';
 import { saveGroup, saveSession, useSession } from '../lib/useSession';
 import { addFile, all, newId, remove } from '../store/db';
 import type { LocalGroup, LocalSession } from '../store/types';
@@ -57,6 +57,101 @@ async function addFiles(sess: LocalSession, files: File[]): Promise<string> {
   return msgs.join(' ');
 }
 
+const pct = (st: LoadResult['stats']) =>
+  st.kUse != null && st.csd ? Math.round((100 * (st.kUse * st.csd) ** 2) / ((st.kUse * st.csd) ** 2 + (st.oUse ?? 0) ** 2)) : null;
+
+/** Velocity, the velocity/vertical split and the ladder for the groups of one load. */
+function LoadCard({ L, name, several }: { L: LoadResult; name: string; several: boolean }) {
+  const st = L.stats;
+  const p = pct(st);
+  return (
+    <Card>
+      <h3>{several ? name : 'What would tighten it'}</h3>
+      <p className="small muted" style={{ marginTop: 0 }}>
+        {L.groupIds.length} group{L.groupIds.length > 1 ? 's' : ''}
+        {st.cm ? ` · ${Math.round(st.cm)} fps, SD ${f2(st.csd, 1)} clean` : st.n ? '' : ' · no velocity readings'}
+        {p != null ? ` · ${p}% of the vertical from speed (slope from ${st.kSrc})` : ''}
+      </p>
+      {L.ladder ? (
+        <>
+          <p className="small muted">Chance of a five-shot group under 0.5 MOA; each line keeps the changes above it.</p>
+          <table>
+            <tbody>
+              {L.ladder.lines.map((l) => (
+                <tr key={l.label}>
+                  <td>
+                    {l.label}
+                    <div className="small muted">{l.sub}</div>
+                  </td>
+                  <td className="r">
+                    <strong>{Math.round(l.p * 100)}%</strong>
+                    <div className="small muted">median {f2(l.med)}</div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {L.ladder.ammoNote && <p className="small muted">{L.ladder.ammoNote}</p>}
+        </>
+      ) : (
+        <p className="small muted" style={{ marginBottom: 0 }}>Needs Xero readings matched to holes for this load.</p>
+      )}
+    </Card>
+  );
+}
+
+/** Each group's trued elevation, and the mean per load: dope belongs to a load. */
+function DopeCard({ groups, unit, names, distanceYd, onOpen }: { groups: GroupResult[]; unit: Unit; names: (id: string | null) => string; distanceYd: number; onOpen: (g: GroupResult) => void }) {
+  const loads = [...new Set(groups.map((g) => g.load))];
+  return (
+    <Card>
+      <h3>Dope from this session</h3>
+      <table>
+        <tbody>
+          {loads.map((ld) => {
+            const gs = groups.filter((g) => g.load === ld);
+            const m = combineDope(gs.map((g) => g.dope!.elevation));
+            return [
+              loads.length > 1 && (
+                <tr key={'h' + ld}>
+                  <td colSpan={2} className="small muted" style={{ paddingTop: 10 }}>
+                    {names(ld)}
+                  </td>
+                </tr>
+              ),
+              ...gs.map((g) => (
+                <tr key={g.id} className="tap" onClick={() => onOpen(g)}>
+                  <td>
+                    <strong>{g.label || '–'}</strong> <span className="small src">{eSource(g)}</span>
+                  </td>
+                  <td className="r">
+                    {up(g.dope!.elevation)}
+                    {g.dope!.se != null && <span className="muted"> ± {f2(g.dope!.se)}</span>}
+                  </td>
+                </tr>
+              )),
+              m && (
+                <tr key={'m' + ld}>
+                  <td>
+                    <strong>Mean, {distanceYd} yd</strong>
+                  </td>
+                  <td className="r">
+                    <strong className="accent">{up(m.mean)}</strong>
+                    {m.se != null && <span className="muted"> ± {f2(m.se)}</span>} {unit}
+                  </td>
+                </tr>
+              ),
+            ];
+          })}
+        </tbody>
+      </table>
+      <p className="small muted" style={{ marginBottom: 0 }}>
+        Elevation dialled minus each group's vertical centre{loads.length > 1 ? ', averaged only within a load' : ''}. Wind holds are not dope.
+      </p>
+    </Card>
+  );
+}
+
 export function Session({ id }: { id: string }) {
   const { view, data, busy, error } = useSession(id);
   const ammo = useLive(() => all('ammo')) ?? [];
@@ -82,9 +177,14 @@ export function Session({ id }: { id: string }) {
   }
   for (const cap of sess.groups.filter((g) => !g.read)) items.push({ kind: 'unread', t: Infinity, cap });
 
-  const dopeVals = R?.groups.filter((g) => unit && g.dope).map((g) => g.dope!.elevation) ?? [];
-  const day = combineDope(dopeVals);
-  const st = R?.stats;
+  const nameOf = (aid: string | null) => ammo.find((a: Ammo) => a.id === aid)?.name ?? 'Load not set';
+  const several = (R?.loads.length ?? 0) > 1;
+  const one = !several ? R?.loads[0] : undefined;
+  const st = one?.stats;
+  const day = !several ? combineDope(R?.groups.filter((g) => unit && g.dope).map((g) => g.dope!.elevation) ?? []) : null;
+  const zero = rifle ? zeroAt(rifle, sess.date) : null;
+  const usedLoads = [...new Set([sess.ammoId, ...(R?.groups.map((g) => g.load) ?? [])].filter((x): x is string => !!x))];
+  const offZero = usedLoads.filter((l) => loadDiffersFromZero(zero, l));
   const take = async (files: FileList | null) => files?.length && setMsg(await addFiles(sess, [...files]));
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -134,28 +234,52 @@ export function Session({ id }: { id: string }) {
             </span>
           </Card>
         )}
+        {rifle && zero && !zero.ammoId && (
+          <Card tone="warn" className="span">
+            <span className="small">
+              The load {rifle.name} was zeroed with isn't set, so its dope can't be tied to a load.{' '}
+              <a href={'#/rifle/' + rifle.id}>Set the zero load</a>
+            </span>
+          </Card>
+        )}
+        {rifle &&
+          offZero.map((l) => (
+            <Card key={l} tone="warn" className="span">
+              <span className="small">
+                {nameOf(l)} is not the load the rifle is zeroed with ({nameOf(zero?.ammoId ?? null)}). Its dope is kept apart, as{' '}
+                {nameOf(l)} on this zero. <a href={`#/change/${rifle.id}/${l}`}>Plan the dial for it</a>
+              </span>
+            </Card>
+          ))}
         {error && (
           <Card tone="warn" className="span">
             <span className="small">The analysis stopped: {error}</span>
           </Card>
         )}
 
-        {R && st && (
+        {R && (
           <div className="tiles span">
             <Tile label="Groups" value={R.groups.length + R.blanks.length} sub={R.blanks.length ? `${R.blanks.length} with no screenshot` : 'with screenshots'} />
             <Tile label="Rounds" value={R.rounds} sub="on every part fired" />
-            <Tile label="Velocity" value={st.cm ? Math.round(st.cm) : st.sm ? Math.round(st.sm) : '–'} sub={st.csd ? `SD ${f2(st.csd, 1)} fps clean` : 'fps'} />
             <Tile label="Avg size" value={f2(R.groups.length ? R.groups.reduce((t, g) => t + g.stats.size, 0) / R.groups.length : null)} sub="MOA" />
-            <Tile
-              label="Elevation dope"
-              value={day ? up(day.mean) : '–'}
-              sub={day ? `${day.se != null ? `± ${f2(day.se)} ` : ''}${unit} · ${day.n} group${day.n > 1 ? 's' : ''}` : unit ? 'dial not set' : 'scope unit not set'}
-            />
-            <Tile
-              label="Vertical from speed"
-              value={st.kUse != null && st.csd ? `${Math.round((100 * (st.kUse * st.csd) ** 2) / ((st.kUse * st.csd) ** 2 + (st.oUse ?? 0) ** 2))}%` : '–'}
-              sub={st.kSrc ? `slope from ${st.kSrc}` : 'needs readings matched to holes'}
-            />
+            {several ? (
+              <>
+                <Tile label="Loads" value={R.loads.length} sub="velocity and dope per load, below" />
+                {R.loads.slice(0, 2).map((L) => (
+                  <Tile key={L.load ?? 'none'} label={nameOf(L.load)} value={L.stats.cm ? Math.round(L.stats.cm) : '–'} sub={L.stats.csd ? `fps · SD ${f2(L.stats.csd, 1)}` : 'fps'} />
+                ))}
+              </>
+            ) : (
+              <>
+                <Tile label="Velocity" value={st?.cm ? Math.round(st.cm) : st?.sm ? Math.round(st.sm) : '–'} sub={st?.csd ? `SD ${f2(st.csd, 1)} fps clean` : 'fps'} />
+                <Tile
+                  label="Elevation dope"
+                  value={day ? up(day.mean) : '–'}
+                  sub={day ? `${day.se != null ? `± ${f2(day.se)} ` : ''}${unit} · ${day.n} group${day.n > 1 ? 's' : ''}` : unit ? 'dial not set' : 'scope unit not set'}
+                />
+                <Tile label="Vertical from speed" value={st && pct(st) != null ? `${pct(st)}%` : '–'} sub={st?.kSrc ? `slope from ${st.kSrc}` : 'needs readings matched to holes'} />
+              </>
+            )}
           </div>
         )}
 
@@ -182,6 +306,11 @@ export function Session({ id }: { id: string }) {
                         <span className="label">
                           {g.label || 'No number'}
                           {g.duplicateLabel && <span className="pill brick" style={{ marginLeft: 6 }}>number used twice</span>}
+                          {(several || (g.load ?? null) !== (sess.ammoId ?? null)) && (
+                            <span className="pill" style={{ marginLeft: 6 }}>
+                              {nameOf(g.load)}
+                            </span>
+                          )}
                         </span>
                         <span className="big num">
                           {f2(g.stats.size)} <span className="small muted">MOA</span>
@@ -288,63 +417,16 @@ export function Session({ id }: { id: string }) {
         </div>
 
         {unit && R && R.groups.some((g) => g.dope) && (
-          <Card>
-            <h3>Dope from this session</h3>
-            <table>
-              <tbody>
-                {R.groups
-                  .filter((g) => g.dope)
-                  .map((g) => (
-                    <tr key={g.id} className="tap" onClick={() => go(`session/${sess.id}/group/${g.id}`)}>
-                      <td>
-                        <strong>{g.label || '–'}</strong> <span className="small src">{eSource(g)}</span>
-                      </td>
-                      <td className="r">
-                        {up(g.dope!.elevation)}
-                        {g.dope!.se != null && <span className="muted"> ± {f2(g.dope!.se)}</span>}
-                      </td>
-                    </tr>
-                  ))}
-                {day && (
-                  <tr>
-                    <td>
-                      <strong>Mean, {sess.distanceYd} yd</strong>
-                    </td>
-                    <td className="r">
-                      <strong className="accent">{up(day.mean)}</strong>
-                      {day.se != null && <span className="muted"> ± {f2(day.se)}</span>} {unit}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-            <p className="small muted" style={{ marginBottom: 0 }}>Elevation dialled minus each group's vertical centre. Wind holds are not dope.</p>
-          </Card>
+          <DopeCard
+            groups={R.groups.filter((g) => g.dope)}
+            unit={unit}
+            names={nameOf}
+            distanceYd={sess.distanceYd}
+            onOpen={(g) => go(`session/${sess.id}/group/${g.id}`)}
+          />
         )}
 
-        {R?.ladder && (
-          <Card>
-            <h3>What would tighten it</h3>
-            <p className="small muted" style={{ marginTop: 0 }}>Chance of a five-shot group under 0.5 MOA; each line keeps the changes above it.</p>
-            <table>
-              <tbody>
-                {R.ladder.lines.map((l) => (
-                  <tr key={l.label}>
-                    <td>
-                      {l.label}
-                      <div className="small muted">{l.sub}</div>
-                    </td>
-                    <td className="r">
-                      <strong>{Math.round(l.p * 100)}%</strong>
-                      <div className="small muted">median {f2(l.med)}</div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {R.ladder.ammoNote && <p className="small muted">{R.ladder.ammoNote}</p>}
-          </Card>
-        )}
+        {R?.loads.map((L) => <LoadCard key={L.load ?? 'none'} L={L} name={nameOf(L.load)} several={several} />)}
 
         <Card>
           <h3>Session</h3>
@@ -354,13 +436,13 @@ export function Session({ id }: { id: string }) {
               <NumIn
                 label="Downrange speed, fps"
                 value={sess.vDownrange}
-                placeholder={data?.input.vDownrange ? String(data.input.vDownrange) : ''}
-                hint={!sess.vDownrange && data?.input.vDownrange ? 'from the screenshots' : undefined}
+                placeholder="from the screenshots"
+                hint={!sess.vDownrange ? 'blank: each load from its screenshots' : undefined}
                 onCommit={(v) => saveSession(sess, (c) => (c.vDownrange = v))}
               />
             </div>
             <Select
-              label="Load"
+              label="Load (every group, unless the group names another)"
               value={sess.ammoId}
               options={[{ value: '', label: 'Not set' }, ...ammo.map((a) => ({ value: a.id, label: a.name }))]}
               onChange={(v) => saveSession(sess, (c) => (c.ammoId = v))}

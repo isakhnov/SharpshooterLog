@@ -11,7 +11,8 @@ const close = (a: number | null | undefined, b: number | null, digits = 5) => {
 };
 
 function compare(R: SessionResult, G: any) {
-  const A = R.stats;
+  expect(R.loads).toHaveLength(1);
+  const A = R.loads[0].stats;
   expect(A.n).toBe(G.n);
   for (const k of ['sm', 'ssd', 'csd', 'r', 'k', 'kb', 'kUse', 'other', 'oUse', 'hAvg', 'vAvg', 'hRms'] as const)
     close(A[k] as number, G[k]);
@@ -40,8 +41,8 @@ function compare(R: SessionResult, G: any) {
   });
   expect(R.blanks.map((b) => b.reads.map((r) => r.tt))).toEqual(G.blanks);
   expect(R.assignment.extra.length).toBe(G.extra);
-  expect(R.ladder!.lines.map((l) => l.label)).toEqual(G.ladder.map((l: any) => l.lab));
-  R.ladder!.lines.forEach((l, i) => {
+  expect(R.loads[0].ladder!.lines.map((l) => l.label)).toEqual(G.ladder.map((l: any) => l.lab));
+  R.loads[0].ladder!.lines.forEach((l, i) => {
     close(l.h, G.ladder[i].h);
     close(l.v, G.ladder[i].v);
     close(l.p, G.ladder[i].p, 5);

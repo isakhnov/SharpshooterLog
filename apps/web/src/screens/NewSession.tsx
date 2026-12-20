@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { checkRifle, suppressorDiffersFromZero, type Barrel, type Conditions, type Library, type Part } from '@sharpshooterlog/model';
+import { checkRifle, loadDiffersFromZero, suppressorDiffersFromZero, zeroAt, type Barrel, type Conditions, type Library, type Part } from '@sharpshooterlog/model';
 import { DEMO } from '../mode';
 import { OWNER, all, newId, now, put } from '../store/db';
 import type { LocalSession } from '../store/types';
@@ -125,6 +125,14 @@ export function NewSession() {
             onChange={setAmmoId}
           />
         </Card>
+        {rifle && loadDiffersFromZero(zeroAt(rifle, date), ammoId) && (
+          <Card tone="warn">
+            <p className="small" style={{ margin: 0 }}>
+              {rifle.name} is zeroed with {lib.ammo.find((a) => a.id === zeroAt(rifle, date)?.ammoId)?.name}. Its dope won't carry over to this
+              load as it is. <a href={`#/change/${rifle.id}/${ammoId}`}>Plan the dial for this load</a>
+            </p>
+          </Card>
+        )}
         <Card tone={differs ? 'warn' : undefined}>
           <Select
             label="Suppressor"
