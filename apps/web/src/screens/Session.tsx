@@ -4,7 +4,7 @@ import { suppressorDiffersFromZero } from '@sharpshooterlog/model';
 import { saveGroup, saveSession, useSession } from '../lib/useSession';
 import { addFile, all, newId, remove } from '../store/db';
 import type { LocalGroup, LocalSession } from '../store/types';
-import { DialLine, TypedRead } from '../ui/dial';
+import { DialLine, TypedRead, eSource } from '../ui/dial';
 import { Thumb } from '../ui/files';
 import { Card, Header, NumIn, Select, TextIn, Tile, f2, go, hhmm, up, useLive } from '../ui/kit';
 
@@ -274,24 +274,54 @@ export function Session({ id }: { id: string }) {
             );
           })}
 
-          <div className={`drop ${drag ? 'on' : ''}`}>
-            <div className="btns" style={{ justifyContent: 'center' }}>
-              <label className="btn primary">
-                Add screenshots or Xero CSV
+          <div className={`drop compact ${drag ? 'on' : ''}`}>
+            <div className="compact-add">
+              <label className="btn primary small">
+                + Screenshots or Xero CSV
                 <input type="file" multiple accept="image/*,.csv,text/csv" hidden onChange={(e) => (take(e.target.files), (e.target.value = ''))} />
               </label>
-              <button
-                className="btn"
-                onClick={() => saveSession(sess, (c) => c.blanks.push({ id: newId('blank'), manual: true, shots: 5 }))}
-              >
-                Group with no screenshot
+              <button className="btn small" onClick={() => saveSession(sess, (c) => c.blanks.push({ id: newId('blank'), manual: true, shots: 5 }))}>
+                + Group with no screenshot
               </button>
             </div>
-            <div className="small" style={{ marginTop: 6 }}>
-              {msg || 'Or drop files here. On Android, share them to the app from ShotMarker or the Xero app (coming with the Android build).'}
-            </div>
+            <div className="small" style={{ marginTop: 6 }}>{msg || 'Or drop files here.'}</div>
           </div>
         </div>
+
+        {unit && R && R.groups.some((g) => g.dope) && (
+          <Card>
+            <h3>Dope from this session</h3>
+            <table>
+              <tbody>
+                {R.groups
+                  .filter((g) => g.dope)
+                  .map((g) => (
+                    <tr key={g.id} className="tap" onClick={() => go(`session/${sess.id}/group/${g.id}`)}>
+                      <td>
+                        <strong>{g.label || '–'}</strong> <span className="small src">{eSource(g)}</span>
+                      </td>
+                      <td className="r">
+                        {up(g.dope!.elevation)}
+                        {g.dope!.se != null && <span className="muted"> ± {f2(g.dope!.se)}</span>}
+                      </td>
+                    </tr>
+                  ))}
+                {day && (
+                  <tr>
+                    <td>
+                      <strong>Mean, {sess.distanceYd} yd</strong>
+                    </td>
+                    <td className="r">
+                      <strong className="accent">{up(day.mean)}</strong>
+                      {day.se != null && <span className="muted"> ± {f2(day.se)}</span>} {unit}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            <p className="small muted" style={{ marginBottom: 0 }}>Elevation dialled minus each group's vertical centre. Wind holds are not dope.</p>
+          </Card>
+        )}
 
         {R?.ladder && (
           <Card>

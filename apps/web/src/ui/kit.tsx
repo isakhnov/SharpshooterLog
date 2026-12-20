@@ -82,6 +82,15 @@ export function Tile({ label, value, sub }: { label: string; value: ReactNode; s
   );
 }
 
+/** "12.75", "12 3/4", "3/4" or "-0.5" as a number; null when blank, NaN when not a number. */
+export function parseNum(t: string): number | null {
+  const s = t.trim().replace(',', '.');
+  if (s === '') return null;
+  const m = s.match(/^(-)?\s*(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
+  if (m) return (m[1] ? -1 : 1) * ((+(m[2] ?? 0) || 0) + +m[3] / +m[4]);
+  return /^-?\d*\.?\d+$/.test(s) ? Number(s) : NaN;
+}
+
 /** A number input that commits on blur or Enter, so the engine runs once per change, not per key. */
 export function NumIn({
   value,
@@ -103,9 +112,8 @@ export function NumIn({
   const [s, setS] = useState(value == null ? '' : String(value));
   useEffect(() => setS(value == null ? '' : String(value)), [value]);
   const commit = () => {
-    const t = s.trim();
-    const v = t === '' ? null : Number(t);
-    if (t !== '' && !Number.isFinite(v)) return setS(value == null ? '' : String(value));
+    const v = parseNum(s);
+    if (v != null && !Number.isFinite(v)) return setS(value == null ? '' : String(value));
     if (v !== (value ?? null)) onCommit(v);
   };
   const input = (
@@ -127,6 +135,63 @@ export function NumIn({
     <label className="field">
       <span>{label}</span>
       {input}
+      {hint && <small>{hint}</small>}
+    </label>
+  );
+}
+
+/**
+ * A wind hold: a size and a side. Left is stored negative. A toggle, because phone number pads often
+ * have no minus key.
+ */
+export function HoldIn({
+  value,
+  placeholder,
+  onCommit,
+  label,
+  hint,
+}: {
+  value: number | null | undefined;
+  placeholder?: number | null;
+  onCommit: (v: number | null) => void;
+  label: string;
+  hint?: ReactNode;
+}) {
+  const shown = value ?? placeholder ?? null;
+  const [side, setSide] = useState<'L' | 'R'>(shown != null && shown > 0 ? 'R' : 'L');
+  useEffect(() => {
+    if (shown != null && shown !== 0) setSide(shown < 0 ? 'L' : 'R');
+  }, [shown]);
+  const sign = (sd: 'L' | 'R') => (sd === 'L' ? -1 : 1);
+  const mag = value == null ? null : Math.abs(value);
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <div className="hold">
+        <NumIn
+          value={mag}
+          placeholder={placeholder != null ? String(Math.abs(placeholder)) : 'none'}
+          onCommit={(v) => onCommit(v == null ? null : Math.abs(v) * sign(v < 0 ? 'L' : side))}
+        />
+        <div className="seg" role="group" aria-label={`${label} side`}>
+          {(['L', 'R'] as const).map((sd) => (
+            <button
+              key={sd}
+              type="button"
+              className={side === sd ? 'on' : ''}
+              aria-pressed={side === sd}
+              onClick={(e) => {
+                e.preventDefault();
+                setSide(sd);
+                const m = mag ?? (placeholder != null ? Math.abs(placeholder) : null);
+                if (m != null && m !== 0) onCommit(m * sign(sd));
+              }}
+            >
+              {sd}
+            </button>
+          ))}
+        </div>
+      </div>
       {hint && <small>{hint}</small>}
     </label>
   );

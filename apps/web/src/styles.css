@@ -27,12 +27,8 @@ body {
 a {
   color: inherit;
 }
-.num,
-.tile-v,
-td,
-.mono {
-  font-variant-numeric: tabular-nums;
-}
+/* Schibsted Grotesk's tabular figures give the decimal point a full digit's width, so lining
+   figures are used and columns are right-aligned instead. */
 
 #root {
   max-width: 560px;
@@ -455,4 +451,47 @@ details > summary {
   .wide .tiles {
     grid-template-columns: repeat(6, 1fr);
   }
+}
+
+.hold {
+  display: flex;
+  gap: 6px;
+}
+.seg {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  flex: none;
+}
+.seg button {
+  font: inherit;
+  font-weight: 600;
+  width: 42px;
+  border: 0;
+  background: #fff;
+  color: var(--quiet);
+  cursor: pointer;
+}
+.seg button.on {
+  background: var(--night);
+  color: var(--paper);
+}
+.pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pager .btn {
+  flex: 1;
+}
+.compact-add {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.drop.compact {
+  padding: 10px 12px;
+  text-align: left;
 }

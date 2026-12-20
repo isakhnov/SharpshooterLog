@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { outbox } from '../store/db';
+import { all, getFile, outbox } from '../store/db';
 import { Card, Empty, Header, useLive } from '../ui/kit';
 
 const WHAT: Record<string, string> = {
@@ -13,7 +13,25 @@ const WHAT: Record<string, string> = {
 
 /** What is waiting to go to the server. Each item is keyed by its record, so sending twice is harmless. */
 export function Sync() {
-  const items = useLive(() => outbox().then((o) => o.sort((a, b) => (a.at < b.at ? 1 : -1))));
+  const items = useLive(async () => {
+    const [o, sessions, rifles, parts, bases, ammo] = await Promise.all([outbox(), all('sessions'), all('rifles'), all('parts'), all('bases'), all('ammo')]);
+    const rifleName = (id: string) => rifles.find((r) => r.id === id)?.name ?? 'rifle';
+    const named = await Promise.all(
+      o.map(async (i) => {
+        let name = i.refId;
+        if (i.store === 'sessions') {
+          const s = sessions.find((x) => x.id === i.refId);
+          if (s) name = `${s.date} · ${rifleName(s.rifleId)} · ${s.distanceYd} yd`;
+        } else if (i.store === 'rifles') name = rifleName(i.refId);
+        else if (i.store === 'parts') name = parts.find((x) => x.id === i.refId)?.name ?? name;
+        else if (i.store === 'bases') name = bases.find((x) => x.id === i.refId)?.name ?? name;
+        else if (i.store === 'ammo') name = ammo.find((x) => x.id === i.refId)?.name ?? name;
+        else if (i.store === 'files') name = (await getFile(i.refId))?.name ?? name;
+        return { ...i, name };
+      }),
+    );
+    return named.sort((a, b) => (a.at < b.at ? 1 : -1));
+  });
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
     const f = () => setOnline(navigator.onLine);
@@ -54,7 +72,7 @@ export function Sync() {
           <Card key={i.id}>
             <div className="between small">
               <span>
-                {WHAT[i.store] ?? i.store} <span className="muted">{i.refId}</span>
+                <span className="muted">{WHAT[i.store] ?? i.store}</span> {i.name}
               </span>
               <span className="muted">{new Date(i.at).toLocaleString()}</span>
             </div>

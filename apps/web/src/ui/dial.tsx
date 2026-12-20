@@ -2,19 +2,24 @@ import type { GroupResult, ScreenRead, Unit } from '@sharpshooterlog/engine';
 import { useState } from 'react';
 import { NumIn, Src, TextIn, f2, lr, up } from './kit';
 
+/** Where the elevation came from, in a word or two: typed, written, carried from #4. */
 export const eSource = (g: GroupResult) =>
-  g.dial.eSrc === 'carried' ? `carried from ${g.dial.carriedFrom || 'the group before'}` : g.dial.eSrc;
+  g.dial.eSrc === 'carried'
+    ? `carried from ${g.dial.carriedFrom || 'the group before'}`
+    : g.dial.eSrc === 'written on the screenshot'
+      ? 'written'
+      : g.dial.eSrc;
+const wSource = (g: GroupResult) => (g.dial.wSrc === 'written on the screenshot' ? 'written' : g.dial.wSrc);
 
 /** "12.75 up · typed · no hold → dope 12.86 up ± 0.11". Elevation is dialled; wind is a hold. */
 export function DialLine({ g, unit }: { g: GroupResult; unit: Unit | null }) {
-  const u = unit ?? '';
   return (
     <div className="dial-line">
       {g.dial.e == null ? (
         <span className="muted">Elevation not set</span>
       ) : (
         <>
-          <strong>{up(g.dial.e)}</strong> {u} · <Src>{eSource(g)}</Src>
+          <strong>{up(g.dial.e)}</strong> <Src>{eSource(g)}</Src>
         </>
       )}
       {' · '}
@@ -22,13 +27,13 @@ export function DialLine({ g, unit }: { g: GroupResult; unit: Unit | null }) {
         <span className="muted">no hold</span>
       ) : (
         <>
-          hold {lr(g.dial.w)} · <Src>{g.dial.wSrc}</Src>
+          hold {lr(g.dial.w)} <Src>{wSource(g)}</Src>
         </>
       )}
       {unit && g.dope && (
         <div>
           → dope <strong className="accent">{up(g.dope.elevation)}</strong>
-          {g.dope.se != null && <> ± {f2(g.dope.se)}</>} {u}
+          {g.dope.se != null && <> ± {f2(g.dope.se)}</>}
         </div>
       )}
     </div>

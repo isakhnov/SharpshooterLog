@@ -1,8 +1,8 @@
 import type { GroupResult, ShotResult } from '@sharpshooterlog/engine';
 import { saveGroup, useSession } from '../lib/useSession';
-import { DialLine, eSource } from '../ui/dial';
+import { eSource } from '../ui/dial';
 import { useFileUrl } from '../ui/files';
-import { Card, Header, NumIn, Select, Src, TextIn, Tile, f2, hhmm, lr, up } from '../ui/kit';
+import { Card, Header, HoldIn, NumIn, Select, Src, TextIn, Tile, f2, go, hhmm, lr, up } from '../ui/kit';
 
 /** Holes on the target, MOA from the aim point, each labelled shot(speed rank). */
 function Target({ g }: { g: GroupResult }) {
@@ -77,6 +77,20 @@ export function Group({ sessionId, groupId }: { sessionId: string; groupId: stri
   const dropped = R.assignment.droppedPins.includes(g.id);
   const E = g.expected;
   const maxBar = E ? Math.max(E.p90 * 1.25, s.size * 1.1) : 1;
+  const order = R.groups.map((x) => x.id);
+  const at = order.indexOf(g.id);
+  const prev = R.groups[at - 1];
+  const next = R.groups[at + 1];
+  const pager = (
+    <div className="pager">
+      <button className="btn small" disabled={!prev} onClick={() => prev && go(`session/${sess.id}/group/${prev.id}`)}>
+        ‹ {prev ? prev.label || 'previous' : 'first group'}
+      </button>
+      <button className="btn small" disabled={!next} onClick={() => next && go(`session/${sess.id}/group/${next.id}`)}>
+        {next ? next.label || 'next' : 'last group'} ›
+      </button>
+    </div>
+  );
 
   return (
     <>
@@ -86,6 +100,7 @@ export function Group({ sessionId, groupId }: { sessionId: string; groupId: stri
         sub={`${sess.date} · ${hhmm(s.s.t) || 'no time'} · ${sess.distanceYd} yd${busy ? ' · analysing…' : ''}`}
       />
       <main>
+        {pager}
         {s.holes.length > 0 ? (
           <Target g={g} />
         ) : (
@@ -116,8 +131,7 @@ export function Group({ sessionId, groupId }: { sessionId: string; groupId: stri
               <i style={{ left: `${(100 * s.size) / maxBar}%` }} />
             </div>
             <p className="small muted" style={{ margin: 0 }}>
-              80% of groups from this rifle and load today fall between {f2(E.p10)} and {f2(E.p90)} MOA (red: this group,{' '}
-              {f2(s.size)}). From this group's velocity spread, the session's slope and non-velocity vertical, and its horizontal.
+              Eight in ten groups like this one land between {f2(E.p10)} and {f2(E.p90)} MOA. The red mark is this group.
             </p>
           </Card>
         )}
@@ -133,23 +147,23 @@ export function Group({ sessionId, groupId }: { sessionId: string; groupId: stri
               label="Dialled up"
               value={o.dialE}
               placeholder={g.dial.e != null && o.dialE == null ? String(g.dial.e) : 'not set'}
-              hint={o.dialE == null && g.dial.e != null ? eSource(g) : o.dialE != null ? 'typed: later groups carry it' : undefined}
+              hint={o.dialE == null && g.dial.e != null ? eSource(g) : o.dialE != null ? 'typed: later groups carry it' : '12 3/4 or 12.75'}
               onCommit={(v) => save((c) => (c.overrides.dialE = v))}
             />
-            <NumIn
-              label="Wind hold (L −)"
+            <HoldIn
+              label="Wind hold"
               value={o.dialW}
-              placeholder={g.dial.w != null && o.dialW == null ? String(g.dial.w) : 'none'}
-              hint={o.dialW == null && g.dial.w != null ? g.dial.wSrc : undefined}
+              placeholder={o.dialW == null ? g.dial.w : null}
+              hint={o.dialW != null ? 'typed: this group only' : g.dial.w != null ? 'written' : 'none: not carried'}
               onCommit={(v) => save((c) => (c.overrides.dialW = v))}
             />
           </div>
-          <DialLine g={g} unit={unit} />
+          {g.dial.e == null && <p className="small muted" style={{ marginBottom: 0 }}>Type the elevation dialled to record dope. Fractions such as 12 3/4 work.</p>}
           {g.dope && unit && (
-            <p className="small" style={{ marginBottom: 0 }}>
+            <p style={{ marginBottom: 0 }}>
               Centred {f2(Math.abs(g.dope.centreUp))} {g.dope.centreUp < 0 ? 'low' : 'high'}: dialled {up(g.dial.e)} − ({f2(g.dope.centreUp)}) ={' '}
-              <strong>{up(g.dope.elevation)}</strong>
-              {g.dope.se != null && <> ± {f2(g.dope.se)}</>} {unit}, elevation only.{' '}
+              <strong className="accent">{up(g.dope.elevation)}</strong>
+              {g.dope.se != null && <> ± {f2(g.dope.se)}</>} {unit} dope.{' '}
               {g.dope.holdToCentre != null ? (
                 <>Wind hold that would have centred it: {lr(g.dope.holdToCentre)}.</>
               ) : g.dope.centreRight != null ? (
@@ -269,6 +283,7 @@ export function Group({ sessionId, groupId }: { sessionId: string; groupId: stri
             {s.s.score ? ` · score ${s.s.score}` : ''}
           </p>
         </Card>
+        {pager}
       </main>
     </>
   );
