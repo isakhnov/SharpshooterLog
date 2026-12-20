@@ -81,6 +81,21 @@ export interface Ammo extends Owned {
   velocityFps?: number | null;
   testBarrelIn?: number | null;
   lot?: string | null;
+  /** Factory ammunition, or false for a hand load (the recipe fields below). */
   factory: boolean;
   url?: string;
+  // Hand load recipe: all optional, filled in as known.
+  powder?: string | null;
+  chargeGr?: number | null;
+  primer?: string | null;
+  brass?: string | null;
+  /** Times the brass had been fired before this load. */
+  brassFirings?: number | null;
+  /** Cartridge overall length, and base to ogive (what seating depth is set by). */
+  coalIn?: number | null;
+  cbtoIn?: number | null;
+  /** Jump to the lands. */
+  jumpIn?: number | null;
+  loadedOn?: string | null;
+  notes?: string | null;
 }

@@ -507,3 +507,7 @@ details > summary {
   background: var(--night);
   color: #d9d4cc;
 }
+
+.nowrap {
+  white-space: nowrap;
+}

@@ -1,11 +1,12 @@
 import { useState, type DragEvent } from 'react';
 import { combineDope, type BlankResult, type GroupResult, type LoadResult, type Unit } from '@sharpshooterlog/engine';
-import { loadDiffersFromZero, suppressorDiffersFromZero, zeroAt, type Ammo } from '@sharpshooterlog/model';
+import { loadDiffersFromZero, suppressorDiffersFromZero, zeroAt, zeroKey, type Ammo } from '@sharpshooterlog/model';
+import { cardAt, fromMoa } from '../lib/dope';
 import { saveGroup, saveSession, useSession } from '../lib/useSession';
 import { addFiles } from '../lib/capture';
 import { all, newId, remove } from '../store/db';
-import type { LocalGroup, LocalSession } from '../store/types';
-import { DialLine, TypedRead, eSource } from '../ui/dial';
+import type { DopeCard as DopeCardRec, LocalGroup, LocalSession } from '../store/types';
+import { DialLine, TypedRead } from '../ui/dial';
 import { Thumb } from '../ui/files';
 import { Card, ConfirmButton, Header, NumIn, Select, TextIn, Tile, f2, go, hhmm, up, useLive } from '../ui/kit';
 
@@ -64,20 +65,58 @@ function LoadCard({ L, name, several }: { L: LoadResult; name: string; several: 
 }
 
 /** Each group's trued elevation, and the mean per load: dope belongs to a load. */
-function DopeCard({ groups, unit, names, distanceYd, onOpen }: { groups: GroupResult[]; unit: Unit; names: (id: string | null) => string; distanceYd: number; onOpen: (g: GroupResult) => void }) {
+/**
+ * Elevation check. Your dope is the dial your card gives for a distance and the day's air. Each group
+ * here shows what you dialled, where the group centred, and so the dial that would have centred it.
+ * Their mean is today's measured elevation, set against the dope card for the same rifle, zero and load.
+ */
+function ElevationCheck({
+  groups,
+  unit,
+  names,
+  distanceYd,
+  cardFor,
+  cond,
+  onOpen,
+}: {
+  groups: GroupResult[];
+  unit: Unit;
+  names: (id: string | null) => string;
+  distanceYd: number;
+  cardFor: (load: string | null) => DopeCardRec | undefined;
+  cond: LocalSession['conditions'];
+  onOpen: (g: GroupResult) => void;
+}) {
   const loads = [...new Set(groups.map((g) => g.load))];
+  const air = [cond?.tempF != null && `${Math.round(cond.tempF)}°F`, cond?.pressureInHg != null && `${cond.pressureInHg.toFixed(2)} inHg`, cond?.altitudeFt != null && `${Math.round(cond.altitudeFt)} ft`]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <Card>
-      <h3>Dope from this session</h3>
+      <h3>Elevation check, {distanceYd} yd</h3>
+      <p className="small muted" style={{ marginTop: 0 }}>
+        Your dope is the dial from your card for this distance and the day's air. This checks it: what was dialled, where the group landed against the aim, and the right dial, the one that would have centred it.
+      </p>
       <table>
+        <thead>
+          <tr className="small muted">
+            <td>Group</td>
+            <td className="r">Dialled</td>
+            <td className="r">Landed</td>
+            <td className="r">Right dial</td>
+          </tr>
+        </thead>
         <tbody>
           {loads.map((ld) => {
             const gs = groups.filter((g) => g.load === ld);
             const m = combineDope(gs.map((g) => g.dope!.elevation));
+            const card = cardFor(ld);
+            const cardVal = card ? cardAt(card, distanceYd) : null;
+            const cardDial = cardVal != null ? fromMoa(cardVal, unit) : null;
             return [
               loads.length > 1 && (
                 <tr key={'h' + ld}>
-                  <td colSpan={2} className="small muted" style={{ paddingTop: 10 }}>
+                  <td colSpan={4} className="small muted" style={{ paddingTop: 10 }}>
                     {names(ld)}
                   </td>
                 </tr>
@@ -85,22 +124,45 @@ function DopeCard({ groups, unit, names, distanceYd, onOpen }: { groups: GroupRe
               ...gs.map((g) => (
                 <tr key={g.id} className="tap" onClick={() => onOpen(g)}>
                   <td>
-                    <strong>{g.label || '–'}</strong> <span className="small src">{eSource(g)}</span>
+                    <strong>{g.label || '–'}</strong>
                   </td>
-                  <td className="r">
+                  <td className="r nowrap">{g.dial.e != null ? f2(g.dial.e) : '–'}</td>
+                  <td className="r nowrap">{up(g.dope!.centreUp)}</td>
+                  <td className="r nowrap">
                     {up(g.dope!.elevation)}
-                    {g.dope!.se != null && <span className="muted"> ± {f2(g.dope!.se)}</span>}
+                    {g.dope!.se != null && <div className="small muted">± {f2(g.dope!.se)}</div>}
                   </td>
                 </tr>
               )),
               m && (
                 <tr key={'m' + ld}>
-                  <td>
-                    <strong>Mean, {distanceYd} yd</strong>
+                  <td colSpan={3}>
+                    <strong>Today, mean of {m.n}</strong>
                   </td>
-                  <td className="r">
+                  <td className="r nowrap">
                     <strong className="accent">{up(m.mean)}</strong>
-                    {m.se != null && <span className="muted"> ± {f2(m.se)}</span>} {unit}
+                    <div className="small muted">
+                      {m.se != null && `± ${f2(m.se)} `}
+                      {unit}
+                    </div>
+                  </td>
+                </tr>
+              ),
+              m && (
+                <tr key={'c' + ld}>
+                  <td colSpan={3} className="small">
+                    {cardDial != null ? (
+                      <>Dope card{card!.inputs.tempF != null ? ` (${Math.round(card!.inputs.tempF)}°F)` : ''}</>
+                    ) : (
+                      <span className="muted">No stored dope card for this load and zero</span>
+                    )}
+                  </td>
+                  <td className="r small">
+                    {cardDial != null && (
+                      <>
+                        {up(cardDial)} · today {Math.abs(m.mean - cardDial) < 0.05 ? 'matches' : `${up(m.mean - cardDial)} of it`}
+                      </>
+                    )}
                   </td>
                 </tr>
               ),
@@ -109,7 +171,8 @@ function DopeCard({ groups, unit, names, distanceYd, onOpen }: { groups: GroupRe
         </tbody>
       </table>
       <p className="small muted" style={{ marginBottom: 0 }}>
-        Elevation dialled minus each group's vertical centre{loads.length > 1 ? ', averaged only within a load' : ''}. Wind holds are not dope.
+        {air ? `Air today: ${air}. ` : 'No temperature or pressure for today: add them below, as the card depends on them. '}
+        Each day's value is kept against the rifle's zero and load and trues the dope card on the Dope tab. Wind is a hold, never dope.
       </p>
     </Card>
   );
@@ -118,6 +181,7 @@ function DopeCard({ groups, unit, names, distanceYd, onOpen }: { groups: GroupRe
 export function Session({ id }: { id: string }) {
   const { view, data, busy, error } = useSession(id);
   const ammo = useLive(() => all('ammo')) ?? [];
+  const cards = useLive(() => all('cards')) ?? [];
   const [msg, setMsg] = useState('');
   const [drag, setDrag] = useState(false);
   const [typing, setTyping] = useState<string | null>(null);
@@ -144,8 +208,10 @@ export function Session({ id }: { id: string }) {
   const several = (R?.loads.length ?? 0) > 1;
   const one = !several ? R?.loads[0] : undefined;
   const st = one?.stats;
+  const best = R?.groups.length ? R.groups.reduce((b, g) => (g.stats.size < b.stats.size ? g : b)) : null;
   const day = !several ? combineDope(R?.groups.filter((g) => unit && g.dope).map((g) => g.dope!.elevation) ?? []) : null;
   const zero = rifle ? zeroAt(rifle, sess.date) : null;
+  const zk = zeroKey(zero);
   const usedLoads = [...new Set([sess.ammoId, ...(R?.groups.map((g) => g.load) ?? [])].filter((x): x is string => !!x))];
   const offZero = usedLoads.filter((l) => loadDiffersFromZero(zero, l));
   const take = async (files: FileList | null) => files?.length && setMsg(await addFiles(sess, [...files]));
@@ -224,7 +290,12 @@ export function Session({ id }: { id: string }) {
           <div className="tiles span">
             <Tile label="Groups" value={R.groups.length + R.blanks.length} sub={R.blanks.length ? `${R.blanks.length} with no screenshot` : 'with screenshots'} />
             <Tile label="Rounds" value={R.rounds} sub="on every part fired" />
-            <Tile label="Avg size" value={f2(R.groups.length ? R.groups.reduce((t, g) => t + g.stats.size, 0) / R.groups.length : null)} sub="MOA" />
+            {best ? (
+              <Tile label="Best group" value={f2(best.stats.size)} sub={`MOA · ${best.label || 'unnumbered'}${best.stats.holes.length ? `, ${best.stats.holes.length} shots` : ''}`} />
+            ) : (
+              <Tile label="Best group" value="–" sub="MOA" />
+            )}
+            <Tile label="Average group" value={f2(R.groups.length ? R.groups.reduce((t, g) => t + g.stats.size, 0) / R.groups.length : null)} sub={`MOA · ${R.groups.length} group${R.groups.length === 1 ? '' : 's'}`} />
             {several ? (
               <>
                 <Tile label="Loads" value={R.loads.length} sub="velocity and dope per load, below" />
@@ -236,7 +307,7 @@ export function Session({ id }: { id: string }) {
               <>
                 <Tile label="Velocity" value={st?.cm ? Math.round(st.cm) : st?.sm ? Math.round(st.sm) : '–'} sub={st?.csd ? `SD ${f2(st.csd, 1)} fps clean` : 'fps'} />
                 <Tile
-                  label="Elevation dope"
+                  label="Right dial, today"
                   value={day ? up(day.mean) : '–'}
                   sub={day ? `${day.se != null ? `± ${f2(day.se)} ` : ''}${unit} · ${day.n} group${day.n > 1 ? 's' : ''}` : unit ? 'dial not set' : 'scope unit not set'}
                 />
@@ -380,8 +451,10 @@ export function Session({ id }: { id: string }) {
         </div>
 
         {unit && R && R.groups.some((g) => g.dope) && (
-          <DopeCard
+          <ElevationCheck
             groups={R.groups.filter((g) => g.dope)}
+            cardFor={(ld) => cards.find((c) => c.rifleId === sess.rifleId && c.ammoId === ld && c.zeroKey === zk)}
+            cond={sess.conditions}
             unit={unit}
             names={nameOf}
             distanceYd={sess.distanceYd}

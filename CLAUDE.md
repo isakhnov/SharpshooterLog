@@ -10,8 +10,10 @@
 ## Domain rules
 - Dope is elevation only. Elevation is dialled and carries forward to the next group until changed.
   Wind is a hold: per group, never dialled, never carried, never part of the dope.
-- Trued elevation dope per group = elevation dialled − the group's vertical centre (ShotMarker `y`), shown
-  with ± vertical SD / √shots. A day's value at a distance is the mean of its groups.
+- Dope is the dial for a distance and the day's air, from the dope card (ballistic, trued by records).
+  A group gives its **right dial** = elevation dialled − where it landed (ShotMarker `y`), ± vertical SD / √shots.
+  A day's right dial at a distance is the mean of its groups; it checks the dope and trues the card.
+  Say "right dial" for a group or a day, and "dope" only for the card.
 - A session can mix loads: each group has its own load (session default otherwise). Velocity, ladder and
   expected group size are per load and never mixed across loads.
 - A zero records the load it was made with; a new load or re-zero makes a new zero and the old one moves
@@ -20,6 +22,8 @@
   guide uses recorded dope first, then a card trued by records, then the card alone; goal: within 1 MOA.
 - A rifle = rifle base (chassis + action + trigger, fixed for life) + barrel + scope + suppressor or none,
   zeroed together. Changing barrel or scope makes a new rifle; swapping the suppressor does not.
+- Ammo: factory loads and hand loads (recipe: powder, charge, primer, brass, COAL/CBTO, jump), listed by
+  calibre and maker. Cloning makes a new lot, batch or ladder step; each load keeps its own groups and speed.
 - Barrels are consumables with a rated life in rounds. Every round counts on each part it went through.
 - Parts are library records: editable, cloneable (specs copied; rounds, zero and dope never), with a link
   to the maker's product page (`source: 'retailer'` until a maker page is found).

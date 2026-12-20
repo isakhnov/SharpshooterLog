@@ -11,7 +11,7 @@ export const eSource = (g: GroupResult) =>
       : g.dial.eSrc;
 const wSource = (g: GroupResult) => (g.dial.wSrc === 'written on the screenshot' ? 'written' : g.dial.wSrc);
 
-/** "12.75 up · typed · no hold → dope 12.86 up ± 0.11". Elevation is dialled; wind is a hold. */
+/** "12.75 up · typed · no hold → right dial 12.86 up ± 0.11". Elevation is dialled; wind is a hold. */
 export function DialLine({ g, unit }: { g: GroupResult; unit: Unit | null }) {
   return (
     <div className="dial-line">
@@ -32,7 +32,7 @@ export function DialLine({ g, unit }: { g: GroupResult; unit: Unit | null }) {
       )}
       {unit && g.dope && (
         <div>
-          → dope <strong className="accent">{up(g.dope.elevation)}</strong>
+          → right dial <strong className="accent">{up(g.dope.elevation)}</strong>
           {g.dope.se != null && <> ± {f2(g.dope.se)}</>}
         </div>
       )}

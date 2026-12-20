@@ -4,7 +4,7 @@ import { OWNER, all, allDerived, get, newId, now, put } from '../store/db';
 import type { Ammo } from '../store/types';
 import { Card, ConfirmButton, Header, NumIn, Select, TextIn, go, useLive } from '../ui/kit';
 
-type FieldSpec = [key: string, label: string, type: 'text' | 'number' | { options: string[] }];
+export type FieldSpec = [key: string, label: string, type: 'text' | 'number' | { options: string[] }];
 
 const COMMON: FieldSpec[] = [
   ['name', 'Name in lists', 'text'],
@@ -58,24 +58,9 @@ const SPECS: Record<PartKind, FieldSpec[]> = {
   ],
 };
 
-const AMMO: FieldSpec[] = [
-  ['name', 'Name', 'text'],
-  ['maker', 'Maker', 'text'],
-  ['itemNumber', 'Item number', 'text'],
-  ['calibre', 'Calibre', 'text'],
-  ['bullet', 'Bullet', 'text'],
-  ['weightGr', 'Weight, gr', 'number'],
-  ['g1', 'BC G1', 'number'],
-  ['g7', 'BC G7', 'number'],
-  ['velocityFps', 'Published velocity, fps', 'number'],
-  ['testBarrelIn', 'Test barrel, in', 'number'],
-  ['lot', 'Lot', 'text'],
-  ['url', 'Maker page', 'text'],
-];
-
 const PLURAL: Record<PartKind, string> = { chassis: 'Chassis', action: 'Actions', trigger: 'Triggers', barrel: 'Barrels', scope: 'Scopes', suppressor: 'Suppressors' };
 
-function Fields({ rec, specs, save }: { rec: Record<string, unknown>; specs: FieldSpec[]; save: (k: string, v: unknown) => void }) {
+export function Fields({ rec, specs, save }: { rec: Record<string, unknown>; specs: FieldSpec[]; save: (k: string, v: unknown) => void }) {
   return (
     <div className="grid2">
       {specs.map(([k, label, type]) =>
@@ -106,12 +91,12 @@ const summary = (p: Part): string => {
 
 export function Parts({ kind }: { kind?: string }) {
   const d = useLive(async () => {
-    const [parts, bases, rifles, sessions, derived, ammo] = await Promise.all([all('parts'), all('bases'), all('rifles'), all('sessions'), allDerived(), all('ammo')]);
-    return { parts, ammo, rounds: roundCounts({ parts, bases, rifles }, sessions, derived).part };
+    const [parts, bases, rifles, sessions, derived] = await Promise.all([all('parts'), all('bases'), all('rifles'), all('sessions'), allDerived()]);
+    return { parts, rounds: roundCounts({ parts, bases, rifles }, sessions, derived).part };
   });
   if (!d) return null;
-  const k = (kind ?? 'all') as PartKind | 'all' | 'loads';
-  const kinds = k === 'all' ? PART_KINDS : k === 'loads' ? [] : [k];
+  const k = (kind ?? 'all') as PartKind | 'all';
+  const kinds = k === 'all' ? PART_KINDS : [k];
   const blank = async (pk: PartKind) => {
     const t = now();
     const p = { id: newId(pk), ownerId: OWNER, createdAt: t, updatedAt: t, kind: pk, maker: '', model: '', name: `New ${pk}`, links: [], version: 1, ...(pk === 'action' ? { barrelMount: 'fixed' } : {}), ...(pk === 'barrel' ? { calibre: '' } : {}) } as Part;
@@ -123,9 +108,9 @@ export function Parts({ kind }: { kind?: string }) {
       <Header title="Parts" sub="The library rifles are built from: edit, clone, maker page" />
       <main>
         <div className="btns">
-          {(['all', ...PART_KINDS, 'loads'] as const).map((x) => (
+          {(['all', ...PART_KINDS] as const).map((x) => (
             <a key={x} className={`btn small ${x === k ? 'primary' : ''}`} href={'#/parts/' + x}>
-              {x === 'all' ? 'All' : x === 'loads' ? 'Loads' : PLURAL[x]}
+              {x === 'all' ? 'All' : PLURAL[x]}
             </a>
           ))}
         </div>
@@ -152,33 +137,6 @@ export function Parts({ kind }: { kind?: string }) {
               ))}
           </section>
         ))}
-        {(k === 'all' || k === 'loads') && (
-          <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div className="between">
-              <h2>Loads</h2>
-              <button
-                className="btn ghost small"
-                onClick={async () => {
-                  const a: Ammo = { id: newId('ammo'), ownerId: OWNER, createdAt: now(), updatedAt: now(), name: 'New load', calibre: '6.5 Creedmoor', factory: false };
-                  await put('ammo', a);
-                  go('ammo/' + a.id);
-                }}
-              >
-                Add
-              </button>
-            </div>
-            {d.ammo.map((a) => (
-              <Card key={a.id} onClick={() => go('ammo/' + a.id)}>
-                <strong>{a.name}</strong>
-                <div className="small muted">
-                  {[a.calibre, a.g7 ? `G7 ${a.g7}` : a.g1 ? `G1 ${a.g1}` : null, a.velocityFps && `${a.velocityFps} fps${a.testBarrelIn ? ` (${a.testBarrelIn}")` : ''}`, a.lot && `lot ${a.lot}`]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </div>
-              </Card>
-            ))}
-          </section>
-        )}
       </main>
     </>
   );
@@ -266,32 +224,6 @@ export function PartScreen({ id }: { id: string }) {
         <div>
           <ConfirmButton label="Retire" ask="Retire this part? It stays on rifles and sessions that used it." onConfirm={() => save('retired', true).then(() => go('parts/' + p.kind))} />
         </div>
-      </main>
-    </>
-  );
-}
-
-export function AmmoScreen({ id }: { id: string }) {
-  const a = useLive(() => get('ammo', id), [id]);
-  if (a === undefined) return null;
-  const save = (k: string, v: unknown) => put('ammo', { ...a, [k]: v } as Ammo);
-  const clone = async () => {
-    const c: Ammo = { ...a, id: newId('ammo'), name: `${a.name} (new lot)`, lot: null, createdAt: now(), updatedAt: now() };
-    await put('ammo', c);
-    go('ammo/' + c.id);
-  };
-  return (
-    <>
-      <Header title={a.name} back="parts/loads" sub={a.factory ? 'Factory load, maker figures' : 'Hand load'} right={<button className="btn small" onClick={clone}>Clone</button>} />
-      <main>
-        <Card>
-          <Fields rec={a as unknown as Record<string, unknown>} specs={AMMO} save={save} />
-        </Card>
-        {a.url && (
-          <a className="btn" href={a.url} target="_blank" rel="noreferrer">
-            Maker page
-          </a>
-        )}
       </main>
     </>
   );

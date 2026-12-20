@@ -57,7 +57,7 @@ export function Home() {
                 {waiting > 0 && <span className="pill amber">{waiting} waiting to be read</span>}
                 {dope.length > 0 && (
                   <span className="pill green">
-                    dope {up(dope.reduce((t, g) => t + (g.elevation as number), 0) / dope.length)} {d?.unit}
+                    right dial {up(dope.reduce((t, g) => t + (g.elevation as number), 0) / dope.length)} {d?.unit}
                   </span>
                 )}
               </div>
