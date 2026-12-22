@@ -53,11 +53,17 @@ const FIELDS: [keyof ScreenRead, string][] = [
 ];
 
 /**
- * Type the values printed on a ShotMarker screenshot, for use before the screenshot reader is on the
- * server. What is typed is stored as the read, like any other raw input.
+ * Type the values printed on a ShotMarker screenshot, or check and complete what the phone's reader
+ * got (`initial`, whose holes are kept). What is saved is stored as the read, like any other raw input.
  */
-export function TypedRead({ onSave, onCancel }: { onSave: (r: ScreenRead) => void; onCancel: () => void }) {
-  const [d, setD] = useState<Draft>({});
+export function TypedRead({ onSave, onCancel, initial }: { onSave: (r: ScreenRead) => void; onCancel: () => void; initial?: ScreenRead | null }) {
+  const [d, setD] = useState<Draft>(() =>
+    Object.fromEntries(
+      (['time', 'handwritten', ...FIELDS.map(([k]) => k)] as (keyof ScreenRead)[])
+        .filter((k) => initial?.[k] != null && initial[k] !== '')
+        .map((k) => [k, String(initial![k])]),
+    ),
+  );
   const set = (k: keyof ScreenRead) => (v: number | string | null) => setD({ ...d, [k]: v == null ? '' : String(v) });
   const n = (k: keyof ScreenRead) => (d[k] != null && d[k] !== '' ? Number(d[k]) : null);
   const ok = n('y_moa') != null && n('size_moa') != null;
@@ -78,6 +84,7 @@ export function TypedRead({ onSave, onCancel }: { onSave: (r: ScreenRead) => voi
           disabled={!ok}
           onClick={() =>
             onSave({
+              ...initial,
               time: d.time || null,
               handwritten: d.handwritten || null,
               ...Object.fromEntries(FIELDS.map(([k]) => [k, n(k)])),

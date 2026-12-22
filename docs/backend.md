@@ -90,10 +90,9 @@ SharpshooterLog/
 - **What it keeps:** nothing. The key lives in the host's secret settings.
 - **Its result is an input:** the app saves the read in the session (`readBy: 'claude'`) and syncs it like
   anything else. A screenshot is read once.
-- **First, no server at all:** known formats are read deterministically on the phone. The Xero CSV already is.
-  ShotMarker prints its table on the image in a fixed layout, so text recognition at known places plus dot
-  finding for the holes reads it, the same way every time, offline. The reader function is needed only for
-  screenshots that code flags as not fitting the layout. See the task in `phase-1.md`.
+- **First, no server at all (built):** known formats are read deterministically on the phone: the Xero CSV,
+  and ShotMarker screenshots (`packages/reader`: Tesseract shipped with the app, plus disc finding for the
+  holes). The reader function is needed only for what that reader flags, and for handwriting.
 
 ### Keeping the door open
 

@@ -1,0 +1,38 @@
+{
+  "_about": "What each screenshot shows, typed from the image by eye. The reader must give exactly these values. Holes are numbered by the label drawn on them; hole 2 in h140-n2 has its label hidden under shot 5.",
+  "2026-12-13-1042-berger.png": {
+    "name": "Mpa fgm berger", "time": "10:42 am", "score": "42-0X", "shot_scores": ["9", "8", "8", "8", "9"],
+    "panel": { "x_moa": -0.09, "y_moa": 1.13, "size_moa": 0.5, "width_moa": 0.42, "height_moa": 0.5, "mr_moa": 0.23, "xsd_moa": 0.17, "ysd_moa": 0.2, "rsd_moa": 0.19, "p90_moa": 0.8, "v_fps": 1964, "sd_fps": 18.2, "es_fps": 47 },
+    "flags": []
+  },
+  "2026-12-13-1051-h140-n2.png": {
+    "name": "Mpa hornady 140 eld", "time": "10:51 am", "score": "49-2X", "shot_scores": ["9", "10", "10", "X", "X"],
+    "panel": { "x_moa": -0.16, "y_moa": -0.19, "size_moa": 0.8, "width_moa": 0.63, "height_moa": 0.64, "mr_moa": 0.3, "xsd_moa": 0.24, "ysd_moa": 0.27, "rsd_moa": 0.26, "p90_moa": 1.1, "v_fps": 1943, "sd_fps": 16.7, "es_fps": 43 },
+    "flags": []
+  },
+  "2026-12-13-1058-h140-n3.png": {
+    "name": "Mpa H 140 Eld", "time": "10:58 am", "score": "49-1X", "shot_scores": ["10", "9", "10", "10", "X"],
+    "panel": { "x_moa": -0.28, "y_moa": 0.07, "size_moa": 0.72, "width_moa": 0.68, "height_moa": 0.53, "mr_moa": 0.29, "xsd_moa": 0.25, "ysd_moa": 0.23, "rsd_moa": 0.24, "p90_moa": 1.02, "v_fps": 1946, "sd_fps": 5.2, "es_fps": 13 },
+    "flags": []
+  },
+  "2026-12-13-1120-h147-too-fast.png": {
+    "name": "Mpa H 147", "time": "11:20 am", "score": "48-1X", "shot_scores": ["10", "10", "X", "9", "9"],
+    "panel": { "x_moa": -0.07, "y_moa": -0.11, "size_moa": 1.09, "width_moa": 1.01, "height_moa": 0.62, "mr_moa": 0.4, "xsd_moa": 0.43, "ysd_moa": 0.24, "rsd_moa": 0.35, "p90_moa": 1.48, "v_fps": 1975, "sd_fps": 4, "es_fps": 10 },
+    "flags": [],
+    "fixture": "Mpa H 147|#6 Too fast"
+  },
+  "2026-12-13-1126-h147-n6.png": {
+    "name": "Mpa H 147", "time": "11:26 am", "score": "49-2X", "shot_scores": ["X", "10", "10", "X", "9"],
+    "panel": { "x_moa": -0.03, "y_moa": -0.16, "size_moa": 0.84, "width_moa": 0.25, "height_moa": 0.82, "mr_moa": 0.3, "xsd_moa": 0.11, "ysd_moa": 0.34, "rsd_moa": 0.25, "p90_moa": 1.08, "v_fps": 1967, "sd_fps": 7.2, "es_fps": 16 },
+    "flags": [],
+    "fixture": "Mpa H 147|M147 #6; 12 3/4 x 1/2 L"
+  },
+  "2026-12-13-h147-n4.png": {
+    "_note": "A cropped screenshot: no title or time, and a bubble covers the start of the x line, so x must be flagged, not guessed.",
+    "name": null, "time": null, "score": "45-0X", "shot_scores": ["9", "8", "9", "9", "10"],
+    "panel": { "x_moa": null, "y_moa": 0.32, "size_moa": 0.84, "width_moa": 0.59, "height_moa": 0.65, "mr_moa": 0.28, "xsd_moa": 0.24, "ysd_moa": 0.26, "rsd_moa": 0.25, "p90_moa": 1.06, "v_fps": 1973, "sd_fps": 9.6, "es_fps": 22 },
+    "flags": ["Panel x not read"],
+    "typed": { "x_moa": 0.59 },
+    "fixture": "|#4"
+  }
+}

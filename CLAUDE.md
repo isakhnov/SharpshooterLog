@@ -28,6 +28,12 @@
 - Parts are library records: editable, cloneable (specs copied; rounds, zero and dope never), with a link
   to the maker's product page (`source: 'retailer'` until a maker page is found).
 
+## Screenshot reader
+- `packages/reader` reads ShotMarker screenshots with code (Tesseract for text), never a model. A read with any
+  failed check is a draft for the person to check; a value it can't see is flagged, never guessed.
+- `packages/reader/test/fixtures/expected.json` holds what each screenshot shows, typed by eye. If a change alters
+  a read, bump `READER_VERSION`. The app pins Tesseract's engine build (not "relaxed SIMD") so reads match everywhere.
+
 ## Engine changes
 - `packages/engine/test/golden.test.ts` pins the engine to the prototype's numbers. If a change is meant to
   alter a number, bump `ENGINE_VERSION` and update the golden file in the same commit, saying why.

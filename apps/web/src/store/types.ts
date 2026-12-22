@@ -16,6 +16,11 @@ export interface LocalGroup {
   /** Holes already in MOA (example data), used when the read has no pixel centres. */
   holesMoa?: Hole[];
   readBy: ReadSource | null;
+  /**
+   * The phone's reader's last go at the screenshot: its version, the checks that failed, and what it
+   * read. With no failed checks the read is used; otherwise it is a draft to check and complete.
+   */
+  reading?: { reader: string; flags: string[]; draft?: ScreenRead | null };
   /** Load fired in this group; null or missing means the session's load. */
   ammoId?: string | null;
   note?: string;

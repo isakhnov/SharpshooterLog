@@ -1,8 +1,45 @@
 // Bring files into a session: from the file picker, a drop, or the phone's share sheet.
 import { parseXero } from '@sharpshooterlog/engine';
-import { addFile, newId } from '../store/db';
+import { addFile, all, get, getFile, newId } from '../store/db';
 import type { LocalGroup, LocalSession } from '../store/types';
-import { saveSession } from './useSession';
+import { guessLoad } from './loadGuess';
+import { readerAvailable, readScreenshot } from './reader';
+import { saveGroup, saveSession } from './useSession';
+
+/**
+ * Read waiting screenshots on the phone. A clean read is used; one with failed checks is kept as a
+ * draft on the group. The load named in the ShotMarker title ("Mpa H 147") is set on the group when
+ * it fits exactly one load and the group has none.
+ */
+export async function readGroups(sessionId: string, gids: string[]) {
+  if (!readerAvailable) return;
+  const ammo = await all('ammo');
+  for (const gid of gids) {
+    const s = await get('sessions', sessionId);
+    const g = s?.groups.find((x) => x.id === gid);
+    if (!s || !g || g.read || !g.screenshotId) continue;
+    const f = await getFile(g.screenshotId);
+    if (!f) continue;
+    let R;
+    try {
+      R = await readScreenshot(gid, f.blob);
+    } catch (e) {
+      await saveGroup(s, gid, (x) => (x.reading = { reader: 'none', flags: [`The reader didn't start: ${e instanceof Error ? e.message : String(e)}`] }));
+      continue;
+    }
+    const fresh = (await get('sessions', sessionId)) ?? s;
+    const guess = guessLoad(R.read?.name, ammo);
+    await saveGroup(fresh, gid, (x) => {
+      if (x.read) return;
+      x.reading = { reader: R.reader, flags: R.flags, draft: R.read };
+      if (R.read && !R.flags.length) {
+        x.read = R.read;
+        x.readBy = 'reader';
+      }
+      if (guess && x.ammoId == null && guess.id !== fresh.ammoId) x.ammoId = guess.id;
+    });
+  }
+}
 
 export /** Add screenshots and Xero files. Screenshots wait to be read; Xero readings merge into the session. */
 async function addFiles(sess: LocalSession, files: File[]): Promise<string> {
@@ -38,7 +75,10 @@ async function addFiles(sess: LocalSession, files: File[]): Promise<string> {
     c.reads = reads;
     c.xeroFiles = xeroFiles;
   });
-  if (newGroups.length) msgs.unshift(`${newGroups.length} screenshot(s) added.`);
+  if (newGroups.length) {
+    msgs.unshift(`${newGroups.length} screenshot(s) added${readerAvailable ? ', reading them now' : ''}.`);
+    void readGroups(sess.id, newGroups.map((g) => g.id));
+  }
   return msgs.join(' ');
 }
 

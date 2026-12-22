@@ -1,6 +1,6 @@
 {
   "name": "@sharpshooterlog/web",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,9 +17,11 @@
     "@capgo/capacitor-share-target": "^9.0.0",
     "@capgo/capacitor-social-login": "^9.0.3",
     "@fontsource/schibsted-grotesk": "^5.3.1",
+    "@tesseract.js-data/eng": "^1.0.0",
     "idb": "^8.0.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",

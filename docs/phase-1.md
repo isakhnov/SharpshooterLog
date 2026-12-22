@@ -14,17 +14,22 @@ trued dope as the prototype once synced.
 - [ ] Google Cloud project and OAuth clients (`drive-setup.md`), then the client id into `src/config.ts`
 - [ ] Web version on GitHub Pages for Mac and Windows (workflow ready; Pages to be switched on)
 - [ ] Snapshots, so a new device doesn't replay every change file
-- [ ] **Deterministic reading of known formats, no AI needed.** Formats we know are read by code, the same input
+- [x] **Deterministic reading of known formats, no AI needed.** Formats we know are read by code, the same input
       giving the same result every time:
-      - Xero CSV: done (`parseXero`, columns found by header name).
-      - ShotMarker screenshot: read on the phone, offline. The panel table printed on the image (shots, size,
-        SDs, centre, velocities, time) is read with text recognition at fixed places in ShotMarker's layout; the
-        holes are found as dots on the target relative to its rings. Checked against the reads of the
-        2026-12-05 and 2026-12-13 screenshots kept in the test fixtures, value by value.
-        Needs: the original screenshots added as fixtures (only their reads are in the repo now).
-      - A screenshot that doesn't fit the layout (another app version, a cropped image) is flagged, never guessed.
-      - Each read records how it was read (`readBy: 'reader'` plus the reader's version), so a better reader can
-        reread old screenshots, as results are rebuilt.
+      - Xero CSV: `parseXero`, columns found by header name.
+      - ShotMarker screenshot: `packages/reader`, on the phone, offline. The panel, title, time and score row
+        are read with Tesseract (shipped with the app); the holes are found as discs, each numbered by the
+        label ShotMarker draws 1.8 radii above it (the latest shot's sits on its yellow disc).
+      - Checks, any of which turns the read into a draft to check: values read at three sizes must agree; the
+        panel against itself (size vs width and height, Rsd from Xsd and Ysd, es ≥ sd); hours 1 to 12; hole
+        numbers 1 to N once each; scores adding up to the total; the holes' spread against the panel's size;
+        higher-scoring shots nearer the aim. A value partly hidden behind a bubble is flagged, never guessed.
+      - Tested value by value on six 2026-12-13 screenshots (`packages/reader/test/fixtures`), and the holes
+        against the earlier reads of the same screenshots.
+      - Each read records the reader's version (`READER_VERSION`), so a better reader can reread old screenshots.
+      - The load is taken from the ShotMarker title ("Mpa H 147", "Mpa fgm berger") when it fits exactly one load.
+      - Still to do: handwriting (group number, dial, notes) is not read; it stays typed.
+      - Wanted: the 2026-12-05 screenshots and more varied ones (other shot counts, targets, app versions).
 - [ ] Claude reader, only as the fallback for what the deterministic reader flags: read a screenshot once; the read is stored as an input
 - [x] Web app shell (Vite + React): library screens (rifles, bases, parts with edit and clone, loads)
 - [x] Session capture: new session, group cards, screenshots and Xero CSV (file picker or drop), typed panel values, labels, dial and hold, shot counts, placeholders

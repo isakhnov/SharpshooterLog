@@ -3,11 +3,12 @@ import { combineDope, type BlankResult, type GroupResult, type LoadResult, type 
 import { loadDiffersFromZero, suppressorDiffersFromZero, zeroAt, zeroKey, type Ammo } from '@sharpshooterlog/model';
 import { cardAt, fromMoa } from '../lib/dope';
 import { saveGroup, saveSession, useSession } from '../lib/useSession';
-import { addFiles } from '../lib/capture';
 import { all, allDerived, newId, remove } from '../store/db';
 import type { DopeCard as DopeCardRec, LocalGroup, LocalSession } from '../store/types';
 import { DialLine, TypedRead } from '../ui/dial';
 import { GroupSetup, type Carried } from '../ui/GroupSetup';
+import { readerAvailable, useReading, useReadingSet } from '../lib/reader';
+import { addFiles, readGroups } from '../lib/capture';
 import { priorDialFor } from '../lib/input';
 import { Thumb } from '../ui/files';
 import { Card, ConfirmButton, Header, NumIn, Select, TextIn, Tile, f2, go, hhmm, up, useLive } from '../ui/kit';
@@ -188,6 +189,7 @@ export function Session({ id }: { id: string }) {
   const [msg, setMsg] = useState('');
   const [drag, setDrag] = useState(false);
   const [typing, setTyping] = useState<string | null>(null);
+  const reading = useReadingSet();
   if (view === null) return <Header title="Session not found" back="" />;
   if (!view) return null;
   const { sess, rifle, scope, parts } = view;
@@ -429,15 +431,17 @@ export function Session({ id }: { id: string }) {
                 <div className="row">
                   <Thumb id={cap.screenshotId} />
                   <div className="grow">
-                    <span className="label">Waiting to be read</span>
-                    <p className="small" style={{ margin: '2px 0 6px' }}>
-                      Set the load and the dial now; the values printed on the screenshot can be typed in until the reader is built.
-                    </p>
+                    <ReadStatus cap={cap} />
                     {typing !== cap.id && (
                       <div className="btns">
                         <button className="btn small" onClick={() => setTyping(cap.id)}>
-                          Type values
+                          {cap.reading?.draft ? 'Check values' : 'Type values'}
                         </button>
+                        {readerAvailable && !reading.has(cap.id) && (
+                          <button className="btn small" onClick={() => void readGroups(sess.id, [cap.id])}>
+                            {cap.reading ? 'Read again' : 'Read'}
+                          </button>
+                        )}
                         <ConfirmButton
                           label="Remove"
                           ask="Remove this screenshot from the session?"
@@ -461,11 +465,13 @@ export function Session({ id }: { id: string }) {
                 />
                 {typing === cap.id && (
                   <TypedRead
+                    initial={cap.reading?.draft}
                     onCancel={() => setTyping(null)}
                     onSave={(r) => {
                       setTyping(null);
                       saveGroup(sess, cap.id, (g) => {
                         g.read = r;
+                        // Checked by hand: the values are what was typed, the holes the reader's.
                         g.readBy = 'typed';
                       });
                     }}
@@ -548,6 +554,42 @@ export function Session({ id }: { id: string }) {
           </div>
         </Card>
       </main>
+    </>
+  );
+}
+
+/** What happened to a waiting screenshot: being read, read with checks to look at, or not read yet. */
+function ReadStatus({ cap }: { cap: LocalGroup }) {
+  const busy = useReading(cap.id);
+  if (busy)
+    return (
+      <>
+        <span className="label">Reading the screenshot…</span>
+        <p className="small muted" style={{ margin: '2px 0 6px' }}>
+          On the phone, no signal needed. A few seconds.
+        </p>
+      </>
+    );
+  const r = cap.reading;
+  if (r?.flags.length)
+    return (
+      <>
+        <span className="label">Read, with {r.flags.length === 1 ? 'one thing' : `${r.flags.length} things`} to check</span>
+        <ul className="small" style={{ margin: '2px 0 6px', paddingLeft: 18 }}>
+          {r.flags.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+      </>
+    );
+  return (
+    <>
+      <span className="label">Waiting to be read</span>
+      <p className="small" style={{ margin: '2px 0 6px' }}>
+        {readerAvailable
+          ? 'Not read yet. Set the load and the dial now if you like.'
+          : 'Set the load and the dial now; type the values printed on the screenshot (the try-out has no reader).'}
+      </p>
     </>
   );
 }

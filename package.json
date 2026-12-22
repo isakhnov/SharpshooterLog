@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -b packages/engine packages/model && tsc -p apps/web/tsconfig.json",
+    "typecheck": "tsc -b packages/engine packages/model packages/reader && tsc -p apps/web/tsconfig.json",
     "dev": "npm run dev -w @sharpshooterlog/web",
     "build": "npm run build -w @sharpshooterlog/web"
   },
