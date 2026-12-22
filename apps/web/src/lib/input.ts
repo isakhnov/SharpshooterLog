@@ -17,7 +17,7 @@ export function groupString(g: LocalGroup, sessionLoad: string | null = null): S
   s.note = g.note ?? '';
   s.tech = !!g.technique;
   s.overrides = { ...g.overrides };
-  s.load = g.ammoId ?? sessionLoad;
+  s.load = g.ammoId || sessionLoad; // empty means "the session's load"
   return s;
 }
 

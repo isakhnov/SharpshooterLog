@@ -4,9 +4,11 @@ import { loadDiffersFromZero, suppressorDiffersFromZero, zeroAt, zeroKey, type A
 import { cardAt, fromMoa } from '../lib/dope';
 import { saveGroup, saveSession, useSession } from '../lib/useSession';
 import { addFiles } from '../lib/capture';
-import { all, newId, remove } from '../store/db';
+import { all, allDerived, newId, remove } from '../store/db';
 import type { DopeCard as DopeCardRec, LocalGroup, LocalSession } from '../store/types';
 import { DialLine, TypedRead } from '../ui/dial';
+import { GroupSetup, type Carried } from '../ui/GroupSetup';
+import { priorDialFor } from '../lib/input';
 import { Thumb } from '../ui/files';
 import { Card, ConfirmButton, Header, NumIn, Select, TextIn, Tile, f2, go, hhmm, up, useLive } from '../ui/kit';
 
@@ -182,6 +184,7 @@ export function Session({ id }: { id: string }) {
   const { view, data, busy, error } = useSession(id);
   const ammo = useLive(() => all('ammo')) ?? [];
   const cards = useLive(() => all('cards')) ?? [];
+  const derivedAll = useLive(() => allDerived()) ?? [];
   const [msg, setMsg] = useState('');
   const [drag, setDrag] = useState(false);
   const [typing, setTyping] = useState<string | null>(null);
@@ -203,6 +206,24 @@ export function Session({ id }: { id: string }) {
     items.sort((a, b) => a.t - b.t);
   }
   for (const cap of sess.groups.filter((g) => !g.read)) items.push({ kind: 'unread', t: Infinity, cap });
+  // A waiting group carries the dial from the last group before it (read ones by time, then waiting ones in order).
+  const carriedFor = new Map<string, Carried | null>();
+  {
+    const read = [...(R?.groups ?? [])].filter((g) => g.dial.e != null).sort((a, b) => (a.stats.s.t ?? 0) - (b.stats.s.t ?? 0)).pop();
+    const prior = priorDialFor(sess, derivedAll, zeroKey(rifle ? zeroAt(rifle, sess.date) : null));
+    let run: Carried | null = read ? { e: read.dial.e!, src: read.label || 'the last group' } : prior ? { e: prior.e, src: prior.src } : null;
+    sess.groups
+      .filter((g) => !g.read)
+      .forEach((g, i) => {
+        carriedFor.set(g.id, run);
+        if (g.overrides.dialE != null) run = { e: g.overrides.dialE, src: `waiting screenshot ${i + 1}` };
+      });
+  }
+  const cardDialFor = (load: string | null) => {
+    const c = cards.find((x) => x.rifleId === sess.rifleId && x.ammoId === load && x.zeroKey === zeroKey(rifle ? zeroAt(rifle, sess.date) : null));
+    const v = c ? cardAt(c, sess.distanceYd) : null;
+    return v != null ? fromMoa(v, unit) : null;
+  };
 
   const nameOf = (aid: string | null) => ammo.find((a: Ammo) => a.id === aid)?.name ?? 'Load not set';
   const several = (R?.loads.length ?? 0) > 1;
@@ -226,6 +247,12 @@ export function Session({ id }: { id: string }) {
       const o = c.blanks.find((x) => x.id === b.id);
       if (o) o.shots = v;
       else c.blanks.push({ id: b.id, key: b.key, shots: v });
+    });
+  const blankLoad = (b: BlankResult, v: string | null) =>
+    saveSession(sess, (c) => {
+      const o = c.blanks.find((x) => x.id === b.id);
+      if (o) o.load = v;
+      else c.blanks.push({ id: b.id, key: b.key, load: v });
     });
   const blankNote = (b: BlankResult, v: string) =>
     saveSession(sess, (c) => {
@@ -387,6 +414,7 @@ export function Session({ id }: { id: string }) {
                     <NumIn label="Shots" value={b.shots} onCommit={(v) => blankShots(b, v)} hint={b.manual ? undefined : `${b.reads.length} on the Xero`} />
                     <TextIn label="Note" value={b.note} onCommit={(v) => blankNote(b, v)} />
                   </div>
+                  <GroupSetup load={b.load} sessionLoad={sess.ammoId} ammo={ammo} onLoad={(v) => blankLoad(b, v)} />
                   {b.manual && (
                     <button className="btn ghost small" onClick={() => saveSession(sess, (c) => (c.blanks = c.blanks.filter((x) => x.id !== b.id)))}>
                       Remove
@@ -403,8 +431,7 @@ export function Session({ id }: { id: string }) {
                   <div className="grow">
                     <span className="label">Waiting to be read</span>
                     <p className="small" style={{ margin: '2px 0 6px' }}>
-                      The screenshot is kept on the phone. Reading it needs the server, which is the next step of Phase 1. Until then,
-                      type the values printed on it.
+                      Set the load and the dial now; the values printed on the screenshot can be typed in until the reader is built.
                     </p>
                     {typing !== cap.id && (
                       <div className="btns">
@@ -420,6 +447,18 @@ export function Session({ id }: { id: string }) {
                     )}
                   </div>
                 </div>
+                <GroupSetup
+                  load={cap.ammoId}
+                  sessionLoad={sess.ammoId}
+                  ammo={ammo}
+                  onLoad={(v) => saveGroup(sess, cap.id, (g) => (g.ammoId = v))}
+                  dial={cap.overrides.dialE ?? null}
+                  carried={carriedFor.get(cap.id)}
+                  cardDial={cardDialFor(cap.ammoId || sess.ammoId)}
+                  unit={unit}
+                  click={scope?.click}
+                  onDial={(v) => saveGroup(sess, cap.id, (g) => (g.overrides.dialE = v))}
+                />
                 {typing === cap.id && (
                   <TypedRead
                     onCancel={() => setTyping(null)}

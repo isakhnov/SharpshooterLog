@@ -53,7 +53,7 @@ function useUse() {
     for (const d of derived) {
       const s = sessions.find((x) => x.id === d.sessionId);
       for (const g of d.groups) {
-        const id = g.ammoId ?? s?.ammoId;
+        const id = g.ammoId || s?.ammoId;
         if (!id) continue;
         const u = m.get(id) ?? { rounds: 0, v: 0, n: 0 };
         u.rounds += g.shots;

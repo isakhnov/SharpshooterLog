@@ -185,7 +185,7 @@ export function Group({ sessionId, groupId }: { sessionId: string; groupId: stri
               { value: '', label: `Session's load: ${ammo.find((a) => a.id === sess.ammoId)?.name ?? 'not set'}` },
               ...ammo.filter((a) => a.id !== sess.ammoId).map((a) => ({ value: a.id, label: a.name })),
             ]}
-            onChange={(v) => save((c) => (c.ammoId = v))}
+            onChange={(v) => save((c) => (c.ammoId = v || null))}
             hint="Velocity statistics and dope are kept per load."
           />
         </Card>

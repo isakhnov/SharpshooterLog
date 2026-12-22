@@ -14,7 +14,18 @@ trued dope as the prototype once synced.
 - [ ] Google Cloud project and OAuth clients (`drive-setup.md`), then the client id into `src/config.ts`
 - [ ] Web version on GitHub Pages for Mac and Windows (workflow ready; Pages to be switched on)
 - [ ] Snapshots, so a new device doesn't replay every change file
-- [ ] Reader function: read a screenshot with Claude once; the read is stored as an input
+- [ ] **Deterministic reading of known formats, no AI needed.** Formats we know are read by code, the same input
+      giving the same result every time:
+      - Xero CSV: done (`parseXero`, columns found by header name).
+      - ShotMarker screenshot: read on the phone, offline. The panel table printed on the image (shots, size,
+        SDs, centre, velocities, time) is read with text recognition at fixed places in ShotMarker's layout; the
+        holes are found as dots on the target relative to its rings. Checked against the reads of the
+        2026-12-05 and 2026-12-13 screenshots kept in the test fixtures, value by value.
+        Needs: the original screenshots added as fixtures (only their reads are in the repo now).
+      - A screenshot that doesn't fit the layout (another app version, a cropped image) is flagged, never guessed.
+      - Each read records how it was read (`readBy: 'reader'` plus the reader's version), so a better reader can
+        reread old screenshots, as results are rebuilt.
+- [ ] Claude reader, only as the fallback for what the deterministic reader flags: read a screenshot once; the read is stored as an input
 - [x] Web app shell (Vite + React): library screens (rifles, bases, parts with edit and clone, loads)
 - [x] Session capture: new session, group cards, screenshots and Xero CSV (file picker or drop), typed panel values, labels, dial and hold, shot counts, placeholders
 - [ ] Session capture: camera, and reading screenshots once the server function exists

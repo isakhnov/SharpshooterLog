@@ -47,3 +47,13 @@ describe('loads', () => {
     expect(d.zeroKey).toBe('zero-1');
   });
 });
+
+describe("a group set back to the session's load", () => {
+  it('fires the session load, not a load with no name', async () => {
+    const { groupString } = await import('../src/lib/input');
+    const g = { id: 'g1', screenshotId: null, read: { y_moa: 0.1, size_moa: 1 } as never, readBy: 'typed' as const, overrides: {}, ammoId: '' };
+    expect(groupString(g, 'ammo-147')?.load).toBe('ammo-147');
+    expect(groupString({ ...g, ammoId: null }, 'ammo-147')?.load).toBe('ammo-147');
+    expect(groupString({ ...g, ammoId: 'ammo-smk' }, 'ammo-147')?.load).toBe('ammo-smk');
+  });
+});

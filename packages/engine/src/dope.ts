@@ -34,9 +34,11 @@ export function dials(
   strings: readonly { s: StringInput; reads: XeroRead[] }[],
   prior: { e: number; src: string } | null = null,
 ): Map<string, DialState> {
+  // A group with no time (typed without one, no readings) goes after the timed ones, in the order it was
+  // added: it was shot last as far as we know, so it must not carry its dial back to earlier groups.
   const ord = strings
-    .map((x) => ({ x, t: x.s.t ?? (x.reads.length ? x.reads[x.reads.length - 1].t : -1) ?? -1 }))
-    .sort((a, b) => a.t - b.t)
+    .map((x, i) => ({ x, i, t: x.s.t ?? (x.reads.length ? x.reads[x.reads.length - 1].t : null) ?? Infinity }))
+    .sort((a, b) => a.t - b.t || a.i - b.i)
     .map((o) => o.x);
   const out = new Map<string, DialState>();
   let cur: { e: number; from: string } | null = prior ? { e: prior.e, from: prior.src } : null;
