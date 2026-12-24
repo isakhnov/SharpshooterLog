@@ -13,10 +13,11 @@ describe('seed library', () => {
     }
   });
 
-  it('assembles the MPA, asking only for the load it was zeroed with', () => {
-    expect(checkRifle(lib, lib.rifles[0]).map((p) => p.code)).toEqual(['zero-load-missing']);
-    const withLoad = { ...lib.rifles[0], zero: { ...lib.rifles[0].zero!, ammoId: 'f-h147eldm' } };
-    expect(checkRifle(lib, withLoad)).toEqual([]);
+  it('assembles the MPA, zeroed with Federal 140 SMK, with nothing missing', () => {
+    expect(lib.rifles[0].zero?.ammoId).toBe('f-fgm140smk');
+    expect(checkRifle(lib, lib.rifles[0])).toEqual([]);
+    const noLoad = { ...lib.rifles[0], zero: { ...lib.rifles[0].zero!, ammoId: null } };
+    expect(checkRifle(lib, noLoad).map((p) => p.code)).toEqual(['zero-load-missing']);
   });
 
   it('flags the Zeus scope as having no units', () => {

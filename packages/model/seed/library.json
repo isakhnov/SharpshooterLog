@@ -277,7 +277,8 @@
       "scopeId": "scope-vortex-razor-g3-636",
       "zero": {
         "distanceYd": 100,
-        "suppressorId": "suppressor-cgs-hyperion"
+        "suppressorId": "suppressor-cgs-hyperion",
+        "ammoId": "f-fgm140smk"
       },
       "sightHeightIn": 2.25
     },

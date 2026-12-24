@@ -141,6 +141,17 @@ async function migrate() {
     }
     await B.write(ops);
   }
+  if (!(await B.get('meta', 'mig.mpaZeroLoad'))) {
+    // The MPA is zeroed with Federal 140 SMK. Only fills an unset zero load; never overrides one.
+    const at = new Date().toISOString();
+    const ops: Op[] = [{ store: 'meta', value: at, key: 'mig.mpaZeroLoad' }];
+    const r = await B.get('rifles', 'rifle-mpa-bronze');
+    if (r?.zero && !r.zero.ammoId) {
+      const v = { ...r, zero: { ...r.zero, ammoId: 'f-fgm140smk' }, updatedAt: at };
+      ops.push({ store: 'rifles', value: v }, { store: 'outbox', value: { id: `rifles:${v.id}`, store: 'rifles', refId: v.id, at, attempts: 0 } satisfies OutboxItem });
+    }
+    await B.write(ops);
+  }
   if (!(await B.get('meta', 'mig.hornadyMpaSmk'))) {
     // Hornady 4DOF solution you sent for the MPA with Federal 140 SMK: 2721 fps, 2.25" sight height,
     // 100 yd zero, 70°F, 0 ft, 29.92 inHg. Its drag then sets the SMK's reference table on the MPA.
