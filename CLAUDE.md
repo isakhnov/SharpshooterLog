@@ -46,7 +46,7 @@
   the page shows Hornady's own-zero number → that number plus the offset.
 - A Hornady 4DOF table (pasted or a CSV) sets that load's drag: G7 BC × a multiplier at Mach
   2.4/1.6/1.0 that makes our solver reproduce it in its own inputs. Our solver matches py-ballisticcalc to
-  0.01 MOA; 4DOF's 147 ELD-M curve drops more than the book G7 .351 (about ×0.77).
+  0.01 MOA. The MPA's 4DOF table (Federal 140 SMK, 2721 fps) is seeded as an import; it matches the SMK's book G7 .261 × about 1.04.
 - Sight height is a rifle detail (`Rifle.sightHeightIn`, 2.25" on both seed rifles), the scope's as fallback.
 
 ## Screenshot reader

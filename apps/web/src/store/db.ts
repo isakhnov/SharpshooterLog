@@ -123,6 +123,7 @@ function init(): Promise<void> {
       for (const s of demoSessions()) ops.push({ store: 'sessions', value: s });
     }
     await B.write(ops);
+    await migrate();
   })());
 }
 
@@ -138,6 +139,31 @@ async function migrate() {
         ops.push({ store: 'rifles', value: v }, { store: 'outbox', value: { id: `rifles:${v.id}`, store: 'rifles', refId: v.id, at: v.updatedAt, attempts: 0 } satisfies OutboxItem });
       }
     }
+    await B.write(ops);
+  }
+  if (!(await B.get('meta', 'mig.hornadyMpaSmk'))) {
+    // Hornady 4DOF solution you sent for the MPA with Federal 140 SMK: 2721 fps, 2.25" sight height,
+    // 100 yd zero, 70°F, 0 ft, 29.92 inHg. Its drag then sets the SMK's reference table on the MPA.
+    const at = new Date().toISOString();
+    const card: DopeCard = {
+      id: 'card-hornady-mpa-smk',
+      ownerId: OWNER,
+      rifleId: 'rifle-mpa-bronze',
+      zeroKey: '',
+      ammoId: 'f-fgm140smk',
+      source: 'imported',
+      rows: (
+        [[100, 0], [200, 1.46], [300, 3.87], [400, 6.72], [500, 9.93], [600, 13.53], [700, 17.53], [800, 21.99], [900, 26.98], [1000, 32.58],
+          [1100, 38.9], [1200, 46.08], [1300, 54.28], [1400, 63.57], [1500, 73.95], [1600, 85.37]] as const
+      ).map(([yd, moa]) => ({ yd, moa })),
+      inputs: { mvFps: 2721, mvSource: 'Hornady 4DOF (MPA)', bc: 0, model: 'G7', sightHeightIn: 2.25, zeroYd: 100, tempF: 70, pressureInHg: 29.92 },
+      engineVersion: 'imported',
+      createdAt: at,
+      updatedAt: at,
+    };
+    const ops: Op[] = [{ store: 'meta', value: at, key: 'mig.hornadyMpaSmk' }];
+    if ((await B.get('rifles', card.rifleId)) && !(await B.get('cards', card.id)))
+      ops.push({ store: 'cards', value: card }, { store: 'outbox', value: { id: `cards:${card.id}`, store: 'cards', refId: card.id, at, attempts: 0 } satisfies OutboxItem });
     await B.write(ops);
   }
 }

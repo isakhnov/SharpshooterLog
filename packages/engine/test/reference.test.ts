@@ -7,14 +7,16 @@ const air = { tempF: 50, pressureInHg: pressureAtAltitude(100) };
 
 describe('reference dope', () => {
   it("matches Hornady 4DOF's table for the MPA by a BC that varies with Mach", () => {
-    // Hornady 4DOF, MPA: 2721 fps, sight height 2.25", 100 yd zero, 70°F, 0 ft, 29.92 inHg, 1:8.
+    // Hornady 4DOF, MPA with Federal 140 SMK: 2721 fps, sight height 2.25", 100 yd zero, 70°F, 0 ft,
+    // 29.92 inHg, 1:8. The SMK's book G7 .261 is within 1.2 MOA of it at 1000 yd; the 147 ELD-M's
+    // .351 (checked by mistake first) is 4.4 MOA short, and American Gunner's G1 .58 fits poorly.
     const H: [number, number][] = [[200, 1.46], [300, 3.87], [400, 6.72], [500, 9.93], [600, 13.53], [700, 17.53], [800, 21.99], [900, 26.98], [1000, 32.58], [1100, 38.9], [1200, 46.08], [1300, 54.28], [1400, 63.57], [1500, 73.95], [1600, 85.37]];
     const hrig = { sightHeightIn: 2.25, zeroYd: 100 };
     const hair = { tempF: 70, pressureInHg: 29.92 };
-    const L = { ...eld147, mvFps: 2721 };
+    const L: BallisticLoad = { bc: 0.261, model: 'G7', mvFps: 2721 };
     const f = fitDragTo(L, hrig, hair, H.map(([yd, moa]) => ({ yd, moa })));
-    // The book G7 .351 is 4.4 MOA short of Hornady at 1000 yd; matched, it is within a fraction.
-    expect(comeUps(L, hrig, [1000], hair)[0].moa).toBeLessThan(29);
+    expect(Math.abs(comeUps(L, hrig, [1000], hair)[0].moa - 32.58)).toBeLessThan(1.5);
+    for (const [, k] of f.bcByMach!) expect(Math.abs(k - 1)).toBeLessThan(0.08);
     expect(f.rms!).toBeLessThan(0.2);
     expect(f.rms!).toBeLessThanOrEqual(f.flatRms!);
     const c = comeUps({ ...L, bcByMach: f.bcByMach }, hrig, H.map((h) => h[0]), hair);
