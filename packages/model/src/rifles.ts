@@ -6,6 +6,10 @@ export interface RifleBase extends Owned {
   chassisId: string;
   actionId: string;
   triggerId: string;
+  /** Serial number of the action: the registered firearm, shared by every rifle built on this base. */
+  serial?: string | null;
+  /** Date of issue (or purchase or transfer), as on its papers. */
+  issuedOn?: string | null;
   notes?: string;
 }
 
@@ -37,6 +41,8 @@ export interface Rifle extends Owned {
   roundsBefore?: number | null;
   retired?: boolean;
   notes?: string;
+  /** Photos of this rifle as assembled, as stored file ids, first shown first. */
+  photos?: string[];
 }
 
 export interface Library {

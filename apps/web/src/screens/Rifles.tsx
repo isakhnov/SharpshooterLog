@@ -2,6 +2,9 @@ import { checkRifle, type Action, type Barrel, type Library, type Part, type Par
 import { roundCounts } from '../lib/rounds';
 import { OWNER, all, allDerived, get, newId, now, put } from '../store/db';
 import { Card, ConfirmButton, Header, NumIn, Select, TextIn, go, useLive } from '../ui/kit';
+import { Photos } from '../ui/Photos';
+import { GunSwitch } from './Pistols';
+import { Thumb } from '../ui/files';
 
 function useLib() {
   return useLive(async () => {
@@ -66,6 +69,7 @@ export function Rifles() {
     <>
       <Header title="Rifles" sub="Assembled and zeroed: a base, a barrel, a scope" right={<button className="btn small" onClick={newRifle}>New rifle</button>} />
       <main>
+        <GunSwitch on="rifles" />
         {lib.rifles
           .filter((r) => !r.retired)
           .map((r) => {
@@ -74,6 +78,11 @@ export function Rifles() {
             const base = lib.bases.find((b) => b.id === r.baseId);
             return (
               <Card key={r.id} onClick={() => go('rifle/' + r.id)}>
+                {r.photos?.[0] && (
+                  <div style={{ float: 'right', marginLeft: 10 }}>
+                    <Thumb id={r.photos[0]} />
+                  </div>
+                )}
                 <div className="between">
                   <span className="label">{r.name}</span>
                   <span className="muted small">{d.rifle.get(r.id) ?? 0} rounds</span>
@@ -107,6 +116,7 @@ export function Rifles() {
             <Card key={b.id} onClick={() => go('base/' + b.id)}>
               <div className="between">
                 <strong>{b.name}</strong>
+                {b.serial && <span className="small muted">SN {b.serial}</span>}
                 <span className="pill">{action?.barrelMount === 'qc' ? 'QC barrels' : 'fixed barrel'}</span>
               </div>
               <div className="small muted">
@@ -125,6 +135,12 @@ const opts = (lib: Library, kind: PartKind, blank?: string) => [
   ...lib.parts.filter((p: Part) => p.kind === kind && !p.retired).map((p) => ({ value: p.id, label: p.name })),
 ];
 
+/** Change a base from fresh, so two quick edits don't undo each other. */
+async function saveBase(b: RifleBase, change: Partial<RifleBase>) {
+  const cur = await get('bases', b.id);
+  await put('bases', { ...(cur ?? b), ...change });
+}
+
 export function RifleScreen({ id }: { id: string }) {
   const d = useLib();
   const r = d?.lib.rifles.find((x) => x.id === id);
@@ -136,6 +152,7 @@ export function RifleScreen({ id }: { id: string }) {
   const probs = checkRifle(lib, r);
   const barrel = lib.parts.find((p) => p.id === r.barrelId) as Barrel | undefined;
   const started = used > (r.roundsBefore ?? 0);
+  const base = lib.bases.find((b) => b.id === r.baseId);
   return (
     <>
       <Header title={r.name} back="rifles" sub={`${used} rounds on this assembly`} />
@@ -173,6 +190,26 @@ export function RifleScreen({ id }: { id: string }) {
               <BarrelLife barrel={barrel} rounds={d.part.get(barrel.id) ?? 0} />
             </div>
           )}
+        </Card>
+        <Card>
+          <h3>Photos and papers</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <Photos ids={r.photos ?? []} onChange={(ids) => save({ photos: ids })} label="Photos of this rifle" />
+            {base && (
+              <>
+                <div className="grid2">
+                  <TextIn label="Serial number" value={base.serial ?? ''} placeholder="on the action" onCommit={(v) => saveBase(base, { serial: v || null })} />
+                  <label className="field">
+                    <span>Date of issue</span>
+                    <input type="date" value={base.issuedOn ?? ''} onChange={(e) => saveBase(base, { issuedOn: e.target.value || null })} />
+                  </label>
+                </div>
+                <small className="muted">
+                  Kept on the rifle base, {base.name}: the action is the serialised firearm, so every rifle built on it shares them.
+                </small>
+              </>
+            )}
+          </div>
         </Card>
         <Card>
           <h3>Zero</h3>
@@ -283,6 +320,13 @@ export function BaseScreen({ id }: { id: string }) {
               </div>
             ))}
             {inUse && <p className="small muted">Chassis, action and trigger are fixed for life once a rifle uses this base.</p>}
+            <div className="grid2">
+              <TextIn label="Serial number" value={b.serial ?? ''} placeholder="on the action" onCommit={(v) => save({ serial: v || null })} />
+              <label className="field">
+                <span>Date of issue</span>
+                <input type="date" value={b.issuedOn ?? ''} onChange={(e) => save({ issuedOn: e.target.value || null })} />
+              </label>
+            </div>
             <TextIn label="Notes" multiline value={b.notes} onCommit={(v) => save({ notes: v })} />
           </div>
         </Card>

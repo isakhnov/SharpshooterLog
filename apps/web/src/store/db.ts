@@ -5,7 +5,7 @@
 // Two backends sit behind the same functions: IndexedDB for the app, and memory for the try-out
 // build, which keeps nothing once the page is closed.
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Part, Rifle, RifleBase } from '@sharpshooterlog/model';
+import type { Part, Pistol, Rifle, RifleBase } from '@sharpshooterlog/model';
 import seed from '@seed/library.json';
 import { DEMO } from '../mode';
 import { FACTORY_AMMO } from './ammo';
@@ -17,6 +17,7 @@ interface Schema extends DBSchema {
   parts: { key: string; value: Part };
   bases: { key: string; value: RifleBase };
   rifles: { key: string; value: Rifle };
+  pistols: { key: string; value: Pistol };
   ammo: { key: string; value: Ammo };
   sessions: { key: string; value: LocalSession };
   cards: { key: string; value: DopeCard };
@@ -26,8 +27,8 @@ interface Schema extends DBSchema {
   meta: { key: string; value: unknown };
 }
 
-type StoreName = 'parts' | 'bases' | 'rifles' | 'ammo' | 'sessions' | 'cards' | 'files' | 'derived' | 'outbox' | 'meta';
-export type RecordStore = 'parts' | 'bases' | 'rifles' | 'ammo' | 'sessions' | 'cards';
+type StoreName = 'parts' | 'bases' | 'rifles' | 'pistols' | 'ammo' | 'sessions' | 'cards' | 'files' | 'derived' | 'outbox' | 'meta';
+export type RecordStore = 'parts' | 'bases' | 'rifles' | 'pistols' | 'ammo' | 'sessions' | 'cards';
 type Value<S extends StoreName> = Schema[S]['value'];
 type Op = { store: StoreName; value: unknown; key?: string };
 
@@ -47,7 +48,7 @@ const keyOf = (store: StoreName, v: unknown, key?: string): string =>
 function idbBackend(): Backend {
   let dbp: Promise<IDBPDatabase<Schema>> | null = null;
   const db = () =>
-    (dbp ??= openDB<Schema>('sharpshooterlog', 2, {
+    (dbp ??= openDB<Schema>('sharpshooterlog', 3, {
       upgrade(d, old) {
         if (old < 1) {
           for (const s of ['parts', 'bases', 'rifles', 'ammo', 'sessions', 'outbox', 'meta'] as const)
@@ -56,6 +57,7 @@ function idbBackend(): Backend {
           d.createObjectStore('derived', { keyPath: 'sessionId' });
         }
         if (old < 2) d.createObjectStore('cards', { keyPath: 'id' });
+        if (old < 3) d.createObjectStore('pistols', { keyPath: 'id' });
       },
     }));
   return {

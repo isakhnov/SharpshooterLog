@@ -9,6 +9,7 @@ import { Home } from './screens/Home';
 import { NewSession } from './screens/NewSession';
 import { AmmoList, AmmoScreen } from './screens/Ammo';
 import { PartScreen, Parts } from './screens/Parts';
+import { PistolScreen, Pistols } from './screens/Pistols';
 import { BaseScreen, RifleScreen, Rifles } from './screens/Rifles';
 import { Session } from './screens/Session';
 import { ShareIn } from './screens/ShareIn';
@@ -17,7 +18,7 @@ import { Sync } from './screens/Sync';
 const TABS: [string, string][] = [
   ['', 'Sessions'],
   ['dope', 'Dope'],
-  ['rifles', 'Rifles'],
+  ['rifles', 'Guns'],
   ['ammo', 'Ammo'],
   ['parts', 'Parts'],
   ['sync', 'Settings'],
@@ -39,6 +40,10 @@ function screen(r: string[]) {
       return <RifleScreen id={r[1]} />;
     case 'base':
       return <BaseScreen id={r[1]} />;
+    case 'pistols':
+      return <Pistols />;
+    case 'pistol':
+      return <PistolScreen id={r[1]} />;
     case 'parts':
       return <Parts kind={r[1]} />;
     case 'part':
@@ -55,7 +60,7 @@ function screen(r: string[]) {
 }
 
 const tabOf = (r: string[]) =>
-  ({ dope: 'dope', change: 'dope', rifles: 'rifles', rifle: 'rifles', base: 'rifles', parts: 'parts', part: 'parts', ammo: 'ammo', sync: 'sync' })[
+  ({ dope: 'dope', change: 'dope', rifles: 'rifles', rifle: 'rifles', base: 'rifles', pistols: 'rifles', pistol: 'rifles', parts: 'parts', part: 'parts', ammo: 'ammo', sync: 'sync' })[
     r[0] as string
   ] ?? '';
 

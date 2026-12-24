@@ -22,6 +22,8 @@
   guide uses recorded dope first, then a card trued by records, then the card alone; goal: within 1 MOA.
 - A rifle = rifle base (chassis + action + trigger, fixed for life) + barrel + scope + suppressor or none,
   zeroed together. Changing barrel or scope makes a new rifle; swapping the suppressor does not.
+- Serial number and date of issue belong to the rifle base (the action is the serialised firearm); photos to
+  each rifle. A pistol is one record: maker, model, links, serial, date of issue, photos, and notes with photos.
 - Ammo: factory loads and hand loads (recipe: powder, charge, primer, brass, COAL/CBTO, jump), listed by
   calibre and maker. Cloning makes a new lot, batch or ladder step; each load keeps its own groups and speed.
 - Barrels are consumables with a rated life in rounds. Every round counts on each part it went through.

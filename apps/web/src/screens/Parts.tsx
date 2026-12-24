@@ -142,7 +142,7 @@ export function Parts({ kind }: { kind?: string }) {
   );
 }
 
-function Links({ links, save }: { links: ProductLink[]; save: (l: ProductLink[]) => void }) {
+export function Links({ links, save }: { links: ProductLink[]; save: (l: ProductLink[]) => void }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {links.map((l, i) => (
