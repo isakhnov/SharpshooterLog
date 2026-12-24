@@ -71,9 +71,14 @@ export function Dope({ rifleId }: { rifleId?: string }) {
             hint={scope ? `${scope.name} · ${scope.unit ?? 'unit not set'}${scope.click ? ` · ${scope.click} per click` : ''}` : undefined}
           />
           {rifle && (
-            <a className="btn small" style={{ marginTop: 10 }} href={'#/change/' + rifle.id}>
-              Changing load? Plan the dial
-            </a>
+            <div className="btns" style={{ marginTop: 10 }}>
+              <a className="btn small primary" href={'#/ref/' + rifle.id}>
+                Reference table, 100–1800 yd
+              </a>
+              <a className="btn small" href={'#/change/' + rifle.id}>
+                Changing load? Plan the dial
+              </a>
+            </div>
           )}
         </Card>
         {scope && !scope.unit && (

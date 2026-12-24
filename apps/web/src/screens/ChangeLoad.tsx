@@ -40,7 +40,7 @@ export function ChangeLoad({ rifleId, toId: toParam }: { rifleId?: string; toId?
   const toId = toSel ?? d.ammo.find((a) => a.id !== fromId)?.id ?? null;
   const from = d.ammo.find((a) => a.id === fromId);
   const to = d.ammo.find((a) => a.id === toId);
-  const sightH = sh ?? scope?.sightHeightIn ?? null;
+  const sightH = sh ?? rifle.sightHeightIn ?? scope?.sightHeightIn ?? null;
   const zeroYd = zero?.distanceYd ?? 100;
   const rec = recordedDope(rifle, d.sessions, d.derived);
 
@@ -227,7 +227,7 @@ export function ChangeLoad({ rifleId, toId: toParam }: { rifleId?: string; toId?
               value={sightH}
               onCommit={setSh}
               placeholder="measure it"
-              hint={scope?.sightHeightIn != null ? 'from the scope' : 'not set on the scope'}
+              hint={rifle.sightHeightIn != null ? 'from the rifle' : scope?.sightHeightIn != null ? 'from the scope' : 'not set on the rifle'}
             />
             <NumIn label="Temp, °F" value={tempF} onCommit={setTemp} placeholder="59" />
             <NumIn label="Pressure, inHg" value={pressure} onCommit={setPressure} placeholder="29.92" hint="station" />
@@ -238,9 +238,9 @@ export function ChangeLoad({ rifleId, toId: toParam }: { rifleId?: string; toId?
                 Save {unsaved.length === 1 ? 'card' : 'cards'} for reuse
               </button>
             )}
-            {scope && sh != null && scope.sightHeightIn !== sh && (
-              <button className="btn small" onClick={() => put('parts', { ...scope, sightHeightIn: sh })}>
-                Save sight height to {scope.name}
+            {sh != null && rifle.sightHeightIn !== sh && (
+              <button className="btn small" onClick={() => put('rifles', { ...rifle, sightHeightIn: sh })}>
+                Save sight height to {rifle.name}
               </button>
             )}
           </div>

@@ -9,7 +9,7 @@ import type { Part, Pistol, Rifle, RifleBase } from '@sharpshooterlog/model';
 import seed from '@seed/library.json';
 import { DEMO } from '../mode';
 import { FACTORY_AMMO } from './ammo';
-import type { Ammo, DopeCard, LocalSession, OutboxItem, SessionDerived, StoredFile } from './types';
+import type { Ammo, DopeCard, RefTable, LocalSession, OutboxItem, SessionDerived, StoredFile } from './types';
 
 export const OWNER = 'local';
 
@@ -21,14 +21,15 @@ interface Schema extends DBSchema {
   ammo: { key: string; value: Ammo };
   sessions: { key: string; value: LocalSession };
   cards: { key: string; value: DopeCard };
+  refs: { key: string; value: RefTable };
   files: { key: string; value: StoredFile; indexes: { sha256: string } };
   derived: { key: string; value: SessionDerived };
   outbox: { key: string; value: OutboxItem };
   meta: { key: string; value: unknown };
 }
 
-type StoreName = 'parts' | 'bases' | 'rifles' | 'pistols' | 'ammo' | 'sessions' | 'cards' | 'files' | 'derived' | 'outbox' | 'meta';
-export type RecordStore = 'parts' | 'bases' | 'rifles' | 'pistols' | 'ammo' | 'sessions' | 'cards';
+type StoreName = 'parts' | 'bases' | 'rifles' | 'pistols' | 'ammo' | 'sessions' | 'cards' | 'refs' | 'files' | 'derived' | 'outbox' | 'meta';
+export type RecordStore = 'parts' | 'bases' | 'rifles' | 'pistols' | 'ammo' | 'sessions' | 'cards' | 'refs';
 type Value<S extends StoreName> = Schema[S]['value'];
 type Op = { store: StoreName; value: unknown; key?: string };
 
@@ -48,7 +49,7 @@ const keyOf = (store: StoreName, v: unknown, key?: string): string =>
 function idbBackend(): Backend {
   let dbp: Promise<IDBPDatabase<Schema>> | null = null;
   const db = () =>
-    (dbp ??= openDB<Schema>('sharpshooterlog', 3, {
+    (dbp ??= openDB<Schema>('sharpshooterlog', 4, {
       upgrade(d, old) {
         if (old < 1) {
           for (const s of ['parts', 'bases', 'rifles', 'ammo', 'sessions', 'outbox', 'meta'] as const)
@@ -58,6 +59,7 @@ function idbBackend(): Backend {
         }
         if (old < 2) d.createObjectStore('cards', { keyPath: 'id' });
         if (old < 3) d.createObjectStore('pistols', { keyPath: 'id' });
+        if (old < 4) d.createObjectStore('refs', { keyPath: 'id' });
       },
     }));
   return {
@@ -106,7 +108,7 @@ let ready: Promise<void> | null = null;
 /** Seed the library (and, in the try-out build, the example sessions) on first use. */
 function init(): Promise<void> {
   return (ready ??= (async () => {
-    if (await B.get('meta', 'seeded')) return;
+    if (await B.get('meta', 'seeded')) return migrate();
     const own = <T extends { ownerId: string }>(x: T): T => ({ ...x, ownerId: OWNER });
     const ops: Op[] = [
       ...(seed.parts as Part[]).map((p) => ({ store: 'parts' as const, value: own(p) })),
@@ -114,6 +116,7 @@ function init(): Promise<void> {
       ...(seed.rifles as Rifle[]).map((r) => ({ store: 'rifles' as const, value: own(r) })),
       ...FACTORY_AMMO.map((a) => ({ store: 'ammo' as const, value: a })),
       { store: 'meta', value: new Date().toISOString(), key: 'seeded' },
+      { store: 'meta', value: new Date().toISOString(), key: 'mig.sightHeight' },
     ];
     if (DEMO) {
       const { demoSessions } = await import('../lib/demo');
@@ -121,6 +124,22 @@ function init(): Promise<void> {
     }
     await B.write(ops);
   })());
+}
+
+/** One-time changes to data seeded by an earlier version. */
+async function migrate() {
+  if (!(await B.get('meta', 'mig.sightHeight'))) {
+    // Sight height became a rifle detail: 2 1/4" on both rifles, as measured.
+    const ops: Op[] = [{ store: 'meta', value: new Date().toISOString(), key: 'mig.sightHeight' }];
+    for (const r of seed.rifles as Rifle[]) {
+      const have = await B.get('rifles', r.id);
+      if (have && have.sightHeightIn == null) {
+        const v = { ...have, sightHeightIn: r.sightHeightIn ?? null, updatedAt: new Date().toISOString() };
+        ops.push({ store: 'rifles', value: v }, { store: 'outbox', value: { id: `rifles:${v.id}`, store: 'rifles', refId: v.id, at: v.updatedAt, attempts: 0 } satisfies OutboxItem });
+      }
+    }
+    await B.write(ops);
+  }
 }
 
 // A tiny change feed: screens re-read when something they show was written.

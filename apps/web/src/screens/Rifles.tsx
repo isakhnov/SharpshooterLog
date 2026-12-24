@@ -183,7 +183,10 @@ export function RifleScreen({ id }: { id: string }) {
               hint={started ? 'Sessions are logged on this rifle: a new barrel or scope should be a new rifle, so its dope stays apart.' : undefined}
             />
             <Select label="Scope" value={r.scopeId} options={opts(lib, 'scope')} onChange={(v) => v && save({ scopeId: v })} />
-            <NumIn label="Rounds before it was logged here" value={r.roundsBefore} onCommit={(v) => save({ roundsBefore: v })} />
+            <div className="grid2">
+              <NumIn label="Sight height, in" value={r.sightHeightIn} placeholder="2 1/4" hint="bore centre to scope centre" onCommit={(v) => save({ sightHeightIn: v })} />
+              <NumIn label="Rounds before it was logged here" value={r.roundsBefore} onCommit={(v) => save({ roundsBefore: v })} />
+            </div>
           </div>
           {barrel && (
             <div style={{ marginTop: 10 }}>

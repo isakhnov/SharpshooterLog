@@ -41,6 +41,8 @@ export interface Rifle extends Owned {
   roundsBefore?: number | null;
   retired?: boolean;
   notes?: string;
+  /** Centre of the bore to centre of the scope, inches: this scope in these rings on this rifle. */
+  sightHeightIn?: number | null;
   /** Photos of this rifle as assembled, as stored file ids, first shown first. */
   photos?: string[];
 }

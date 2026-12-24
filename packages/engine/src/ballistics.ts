@@ -14,6 +14,21 @@ export interface BallisticLoad {
   model: DragModel;
   /** Muzzle velocity in this rifle, fps. */
   mvFps: number;
+  /**
+   * A BC multiplier that varies with Mach, as [mach, scale] points (linear between, flat outside):
+   * matches the drag curve of a solver that measured this bullet, such as Hornady's 4DOF.
+   */
+  bcByMach?: readonly (readonly [number, number])[] | null;
+}
+
+/** The BC multiplier at a Mach number. */
+export function bcScaleAt(curve: BallisticLoad['bcByMach'], mach: number): number {
+  if (!curve?.length) return 1;
+  const c = [...curve].sort((a, b) => a[0] - b[0]);
+  if (mach <= c[0][0]) return c[0][1];
+  for (let i = 1; i < c.length; i++)
+    if (mach <= c[i][0]) return c[i - 1][1] + ((c[i][1] - c[i - 1][1]) * (mach - c[i - 1][0])) / (c[i][0] - c[i - 1][0]);
+  return c[c.length - 1][1];
 }
 
 export interface Rig {
@@ -82,7 +97,8 @@ function fly(load: BallisticLoad, rig: Rig, air: Air, bore: number, yards: reado
   let t = 0;
   const acc = (ux: number, uy: number) => {
     const v = Math.hypot(ux, uy);
-    const d = k * cd(table, v / sound) * v;
+    const m = v / sound;
+    const d = (k * cd(table, m) * v) / (load.bcByMach ? bcScaleAt(load.bcByMach, m) : 1);
     return [-d * ux, -d * uy - G] as const;
   };
   let i = 0;
@@ -126,12 +142,26 @@ function fly(load: BallisticLoad, rig: Rig, air: Air, bore: number, yards: reado
 
 /** Bore angle above the line of sight that puts this load on the aim point at the zero range. */
 export function boreAngle(load: BallisticLoad, rig: Rig, air: Air = {}): number {
-  const h = (a: number) => fly(load, rig, air, a, [rig.zeroYd])[0]?.heightIn ?? -1e9;
+  const h = (a: number) => fly(load, rig, air, a, [rig.zeroYd])[0]?.heightIn ?? NaN;
+  // Height at the zero range is nearly linear in the angle, so a secant search lands in a few flights.
+  let a0 = 0;
+  let h0 = h(a0);
+  let a1 = 0.002;
+  let h1 = h(a1);
+  for (let n = 0; n < 20 && Number.isFinite(h1) && Math.abs(h1) > 1e-7 && h1 !== h0; n++) {
+    const a2 = a1 - (h1 * (a1 - a0)) / (h1 - h0);
+    a0 = a1;
+    h0 = h1;
+    a1 = a2;
+    h1 = h(a1);
+  }
+  if (Number.isFinite(h1) && Math.abs(h1) < 1e-4) return a1;
+  // Out of reach for the secant (a very long zero): bisect.
   let lo = 0;
   let hi = 0.02;
   for (let n = 0; n < 60; n++) {
     const mid = (lo + hi) / 2;
-    if (h(mid) > 0) hi = mid;
+    if ((h(mid) || -1e9) > 0) hi = mid;
     else lo = mid;
   }
   return (lo + hi) / 2;
@@ -143,7 +173,14 @@ export interface ComeUp {
   moa: number;
   heightIn: number;
   fps: number;
+  /** Time of flight, s. */
+  timeS: number;
+  /** Speed over the speed of sound in that air. */
+  mach: number;
 }
+
+/** Speed of sound in this air, fps. */
+export const soundFps = (air: Air = {}) => airOf(air).sound;
 
 /**
  * Elevation to dial at each range. Pass `bore` to fly from another load's zero (the rifle not
@@ -156,8 +193,17 @@ export function comeUps(load: BallisticLoad, rig: Rig, yards: readonly number[],
     moa: -Math.atan(p.heightIn / (p.yd * 36)) * MOA_PER_RAD,
     heightIn: p.heightIn,
     fps: p.fps,
+    timeS: p.timeS,
+    mach: p.fps / airOf(air).sound,
   }));
 }
+
+/**
+ * Wind drift by the lag rule (Didion): a full-value crosswind moves the bullet by the wind's speed
+ * times the time it lags behind flight in a vacuum, t − range / muzzle velocity. Inches.
+ */
+export const windDriftIn = (c: Pick<ComeUp, 'yd' | 'timeS'>, mvFps: number, windMph: number) =>
+  windMph * (5280 / 3600) * (c.timeS - (c.yd * 3) / mvFps) * 12;
 
 export interface LoadChangeRow {
   yd: number;

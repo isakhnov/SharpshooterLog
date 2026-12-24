@@ -1,4 +1,4 @@
-import type { BlankInput, GroupOverrides, Hole, ScreenRead, XeroRead } from '@sharpshooterlog/engine';
+import type { BlankInput, Fit, GroupOverrides, Hole, RefRow, ScreenRead, XeroRead } from '@sharpshooterlog/engine';
 import type { Ammo, Conditions, Owned } from '@sharpshooterlog/model';
 
 export type { Ammo };
@@ -125,6 +125,39 @@ export interface DopeCard {
     tempF: number | null;
     pressureInHg: number | null;
   };
+  engineVersion: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * A reference dope table for one rifle, zero and load, 100 to 1800 yd: worked out once and stored as
+ * it was built, with everything it came from. Rebuilding makes a new one; old ones are kept.
+ */
+export interface RefTable {
+  id: string;
+  ownerId: string;
+  rifleId: string;
+  zeroKey: string;
+  ammoId: string;
+  /** The zero load's own table (fitted to the hits), or another load's (from its bullet data). */
+  zeroLoad: boolean;
+  /** The air it is worked out for, and the note shown with it. */
+  air: { tempF: number; altitudeFt: number; pressureInHg: number };
+  note: string;
+  sightHeightIn: number;
+  zeroYd: number;
+  winds: number[];
+  rows: RefRow[];
+  /** The zero load and how it was fitted. */
+  fit: Fit & { startFps: number; startSource: string; bc: number; model: 'G1' | 'G7'; dragFrom: string | null; dragRms: number | null; dragCurve?: [number, number][] | null };
+  /** The load as flown for this table. */
+  flown: { mvFps: number; bc: number; model: 'G1' | 'G7'; how: string };
+  zeroShift: number | null;
+  /** Where the zero shift came from. */
+  zeroShiftHow?: string | null;
+  /** The hits used, so the page can tell when there are newer ones. */
+  hits: { yd: number; moa: number; se: number | null; date: string }[];
   engineVersion: string;
   createdAt: string;
   updatedAt: string;

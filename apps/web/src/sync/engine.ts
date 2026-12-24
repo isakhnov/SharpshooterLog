@@ -6,8 +6,8 @@
 // rebuilds them from the records with the engine.
 import type { OutboxItem, StoredFile } from '../store/types';
 
-export type SyncedStore = 'parts' | 'bases' | 'rifles' | 'pistols' | 'ammo' | 'sessions' | 'cards';
-const STORES: readonly string[] = ['parts', 'bases', 'rifles', 'pistols', 'ammo', 'sessions', 'cards'];
+export type SyncedStore = 'parts' | 'bases' | 'rifles' | 'pistols' | 'ammo' | 'sessions' | 'cards' | 'refs';
+const STORES: readonly string[] = ['parts', 'bases', 'rifles', 'pistols', 'ammo', 'sessions', 'cards', 'refs'];
 
 export interface LogLine {
   op: 'put' | 'del';

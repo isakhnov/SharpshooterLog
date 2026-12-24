@@ -44,6 +44,10 @@ trued dope as the prototype once synced.
 - [ ] Same screens on a second device after sync
 - [ ] Gate: one real session captured offline and matched against the prototype
 
+- Reference dope (v0.7.0): static 100–1800 yd tables per rifle, zero and load, MOA or mil, wind holds
+  at 5 mph steps, baseline 50°F / 100 ft, rebuilt as new versions; zero load fitted to hits, other
+  loads offset from the zero load; Hornady 4DOF tables pasted to match drag. See CLAUDE.md.
+
 ## Open questions
 - Zeiss model on the Zeus (LRP S3 6-36x56?) and its unit and click value.
 - Rated life and rounds already fired for both barrels.

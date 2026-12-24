@@ -8,7 +8,7 @@ import { Links } from './Parts';
 /** Rifles | Pistols, at the top of the Guns tab. */
 export function GunSwitch({ on }: { on: 'rifles' | 'pistols' }) {
   return (
-    <div className="seg" style={{ marginBottom: 10 }}>
+    <div className="seg wide" style={{ marginBottom: 10, alignSelf: 'flex-start' }}>
       <button className={on === 'rifles' ? 'on' : ''} onClick={() => go('rifles')}>
         Rifles
       </button>
